@@ -1565,7 +1565,7 @@
     renderBatches: function () {
       const s = App.state;
       if (!s.plan || s.planStale) {
-        App.setHtml('.sc-batches', s.planStale ? '<div class="sc-muted">' + esc(t('recalcNeeded')) + '</div>' : '');
+        App.setHtml('.sc-batches', s.planStale && !s.busy ? '<div class="sc-muted">' + esc(t('recalcNeeded')) + '</div>' : '');
         return;
       }
       const plan = s.plan;
@@ -1765,6 +1765,9 @@
       const calcBtn = App.find('.sc-calc');
       if (calcBtn) calcBtn.classList.add('btn-disabled');
       App.setMessage(null);
+      // Hide the old plan (send button and preview) while the pages are read.
+      // The preview stays open and shows the new plan when it is ready.
+      App.invalidatePlan();
 
       App.loadAllPages().then(function (data) {
         return App.ensureUnitData(data.unitsCfg).then(function (unitData) {
