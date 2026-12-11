@@ -916,23 +916,30 @@
     };
   })();
 
-  function fetchHtml(url) {
-    return new Promise(function (resolve, reject) {
-      $.get(url).done(function (html) { resolve(html); })
-        .fail(function (xhr, status, err) { reject(new Error(status + ' ' + (err || ''))); });
+  /** GET a same-origin URL and resolve with the response text. */
+  function fetchText(url) {
+    return window.fetch(url, { credentials: 'same-origin' }).then(function (res) {
+      if (!res.ok) throw new Error(url + ': HTTP ' + res.status);
+      return res.text();
     });
   }
 
+  function fetchHtml(url) {
+    return fetchText(url);
+  }
+
   function fetchUnitInfo() {
-    return new Promise(function (resolve, reject) {
-      $.get('/interface.php?func=get_unit_info').done(function (xml) {
-        const out = {};
-        $(xml).find('config').children().each(function () {
-          const carry = Number($(this).find('carry').first().text());
-          if (!isNaN(carry)) out[this.nodeName] = { carry: carry };
-        });
-        resolve(out);
-      }).fail(function (xhr, status) { reject(new Error('unit info: ' + status)); });
+    return fetchText('/interface.php?func=get_unit_info').then(function (text) {
+      const xml = new DOMParser().parseFromString(text, 'text/xml');
+      const config = xml.querySelector('config');
+      if (!config) throw new Error('unit info: no <config> element');
+      const out = {};
+      Array.prototype.forEach.call(config.children, function (unitEl) {
+        const carryEl = unitEl.querySelector('carry');
+        const carry = carryEl ? Number(carryEl.textContent) : NaN;
+        if (!isNaN(carry)) out[unitEl.nodeName] = { carry: carry };
+      });
+      return out;
     });
   }
 
