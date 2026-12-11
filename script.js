@@ -2,7 +2,7 @@
  * Scavenge Commander
  * Version: 1.0.0
  * Author: desdiogo
- * Inspirado no Mass Scavenging de Sophie "Shinko to Kuma"
+ * Inspired by Mass Scavenging by Sophie "Shinko to Kuma"
  * Description: Calculates and shows an optimized mass-scavenging plan for
  *   Tribal Wars (time presets, troop profiles, safety reserve, unit priority,
  *   return timer with sound/title alerts and a round summary).

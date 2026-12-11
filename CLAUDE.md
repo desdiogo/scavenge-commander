@@ -18,7 +18,7 @@ Instructions for Claude (and any contributor) working on this repository. Read t
 | Script name | `Scavenge Commander` (file header, panel title, Script Library entry) |
 | Panel element id / CSS prefix | `scavenge-commander` |
 | `localStorage` key | `scavengeCommander_v1` |
-| Header credit line | `Inspirado no Mass Scavenging de Sophie "Shinko to Kuma"` |
+| Header credit line | `Inspired by Mass Scavenging by Sophie "Shinko to Kuma"` |
 
 ## 2. Repository layout
 
@@ -224,7 +224,7 @@ Keep the algorithm in **pure functions** (no DOM, no globals), so they can be te
  * Scavenge Commander
  * Version: x.y.z
  * Author: desdiogo
- * Inspirado no Mass Scavenging de Sophie "Shinko to Kuma"
+ * Inspired by Mass Scavenging by Sophie "Shinko to Kuma"
  * Description: Calculates and shows an optimized mass-scavenging plan.
  *   Nothing is automatic: the player sends each batch with one click.
  */
