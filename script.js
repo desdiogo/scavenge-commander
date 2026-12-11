@@ -385,11 +385,8 @@
 
     /**
      * Parses per-village reserve rules, one per line: "500|500 spear=1000 sword=200".
-     * Returns { rules: { "500|500": { spear: 1000 } }, errors: [lineNumber, ...] }.
-     */
-    /**
-     * Parses the per-village reserve text. Invalid lines are skipped whole.
-     * errors: line numbers; problems: { line, reason: 'coord'|'token'|'unit', token? }.
+     * Invalid lines are skipped whole. Returns { rules: { "500|500": { spear: 1000 } },
+     * errors: [lineNumber], problems: [{ line, reason: 'coord'|'token'|'unit', token? }] }.
      */
     parseReserveRules: function (text, unitKeys) {
       const rules = {};
@@ -531,9 +528,7 @@
     assignSquads: function (pool, bases, order, unitData, ctx) {
       let target = ctx.seconds;
       if (ctx.split === 'together') {
-        let poolCarry = 0;
-        Object.keys(pool).forEach(function (u) { poolCarry += pool[u] * unitData[u].carry; });
-        target = Core.sharedTime(bases, poolCarry, ctx.seconds);
+        target = Core.sharedTime(bases, Core.squadCarry(pool, unitData), ctx.seconds);
       }
 
       const picks = bases.map(function (base) {
@@ -604,14 +599,13 @@
       // troops again between the remaining (better) options.
       let active = candidates.slice();
       let picks = [];
-      let work = null;
       while (active.length) {
-        work = Object.assign({}, pool);
-        picks = Core.assignSquads(work, active.map(function (o) { return ctx.optionBases[o.id]; }), order, unitData, ctx);
-        const small = active.filter(function (o, i) {
-          return picks[i].carry > 0 && Core.squadPop(picks[i].counts, unitData) < minPop;
+        const bases = active.map(function (o) { return ctx.optionBases[o.id]; });
+        picks = Core.assignSquads(Object.assign({}, pool), bases, order, unitData, ctx);
+        const tooSmall = picks.some(function (squad) {
+          return squad.carry > 0 && Core.squadPop(squad.counts, unitData) < minPop;
         });
-        if (!small.length) break;
+        if (!tooSmall) break;
         active = active.slice(0, -1);
       }
       if (!active.length) { result.skipped = 'tooFew'; return result; }
@@ -1075,10 +1069,6 @@
     });
   }
 
-  function fetchHtml(url) {
-    return fetchText(url);
-  }
-
   function fetchUnitInfo() {
     return fetchText('/interface.php?func=get_unit_info').then(function (text) {
       const xml = new DOMParser().parseFromString(text, 'text/xml');
@@ -1316,7 +1306,6 @@
 
     state: {
       units: [],
-      unitData: null,
       unitsCfg: null,
       interfaceUnits: null,
       unitInfoCache: null, // { world, time, data|null } saved with the settings
@@ -1812,7 +1801,6 @@
         if (minSeconds !== null && s.settings.seconds < minSeconds) {
           throw new UserError('timeTooShort', { min: Clock.countdown(minSeconds * 1000) });
         }
-        s.unitData = res.unitData;
         const ctx = {
           units: s.units,
           unitData: res.unitData,
@@ -1858,7 +1846,7 @@
 
     loadPage: function (page, total) {
       App.progress(t('loadingPage', { n: page + 1, total: total || '?' }));
-      return RequestQueue.run(function () { return fetchHtml(massUrl(page)); }).then(function (html) {
+      return RequestQueue.run(function () { return fetchText(massUrl(page)); }).then(function (html) {
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const data = Parser.parseDocument(doc);
         if (!data) throw new UserError('errorData');
