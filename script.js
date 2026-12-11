@@ -392,7 +392,7 @@
         const m = /^(\d{1,3})\s*\|\s*(\d{1,3})\s+(.+)$/.exec(line);
         if (!m) { errors.push(index + 1); return; }
         const coord = Number(m[1]) + '|' + Number(m[2]);
-        const tokens = m[3].split(/[\s,;]+/).filter(Boolean);
+        const tokens = m[3].replace(/\s*([=:])\s*/g, '$1').split(/[\s,;]+/).filter(Boolean);
         const rule = {};
         let valid = tokens.length > 0;
         tokens.forEach(function (token) {
