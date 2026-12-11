@@ -24,7 +24,6 @@
   const STYLE_ID = 'scavenge-commander-style';
   const STORAGE_KEY = 'scavengeCommander_v1';
   const STORAGE_VERSION = 1;
-  const EVENT_NS = '.scavengeCommander';
   const LOG_PREFIX = '[Scavenge Commander]';
 
   const MIN_REQUEST_GAP_MS = 200; // never more than ~5 requests per second
@@ -836,20 +835,34 @@
   // Browser-only from here on
   // ---------------------------------------------------------------------------
 
-  const $ = window.jQuery;
   const gameData = window.game_data;
 
-  if (!$ || !gameData) {
+  if (!gameData) {
     console.error(LOG_PREFIX, 'Tribal Wars page not detected.');
     return;
+  }
+
+  // Small DOM helpers (plain Web APIs, no jQuery).
+  function removeById(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  }
+
+  function textOf(id) {
+    const el = document.getElementById(id);
+    return el ? el.textContent : '';
+  }
+
+  function setVisible(el, visible) {
+    if (el) el.style.display = visible ? '' : 'none';
   }
 
   // Re-running the script: tear the old panel down first.
   if (window.ScavengeCommander && typeof window.ScavengeCommander.destroy === 'function') {
     try { window.ScavengeCommander.destroy(); } catch (e) { console.warn(LOG_PREFIX, e); }
   }
-  $('#' + PANEL_ID).remove();
-  $('#' + STYLE_ID).remove();
+  removeById(PANEL_ID);
+  removeById(STYLE_ID);
 
   function isMassScavengeScreen() {
     const params = new URLSearchParams(window.location.search);
@@ -958,8 +971,8 @@
     offsetMs: 0,
     init: function () {
       // Shift used only to DISPLAY times in the server's timezone.
-      const dateText = $('#serverDate').text();
-      const timeText = $('#serverTime').text();
+      const dateText = textOf('serverDate');
+      const timeText = textOf('serverTime');
       const d = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(dateText);
       const tm = /(\d{1,2}):(\d{2}):(\d{2})/.exec(timeText);
       if (d && tm) {
@@ -1150,7 +1163,38 @@
   }
 
   const App = {
-    $root: null,
+    root: null,
+
+    /** First element of the panel that matches `selector`, or null. */
+    find: function (selector) {
+      return App.root ? App.root.querySelector(selector) : null;
+    },
+
+    findAll: function (selector) {
+      return App.root ? Array.prototype.slice.call(App.root.querySelectorAll(selector)) : [];
+    },
+
+    setHtml: function (selector, html) {
+      const el = App.find(selector);
+      if (el) el.innerHTML = html;
+      return el;
+    },
+
+    setText: function (selector, text) {
+      const el = App.find(selector);
+      if (el) el.textContent = text;
+      return el;
+    },
+
+    show: function (selector, visible) {
+      setVisible(App.find(selector), visible);
+    },
+
+    value: function (selector) {
+      const el = App.find(selector);
+      return el ? el.value : '';
+    },
+
     state: {
       units: [],
       unitData: null,
@@ -1201,8 +1245,11 @@
       }
 
       App.injectStyle();
-      App.$root = $('<div>', { id: PANEL_ID, 'class': 'vis' });
-      $('#content_value').prepend(App.$root);
+      App.root = document.createElement('div');
+      App.root.id = PANEL_ID;
+      App.root.className = 'vis';
+      const content = document.getElementById('content_value') || document.body;
+      content.prepend(App.root);
       App.bindEvents();
       App.render();
       Alerts.start();
@@ -1256,7 +1303,7 @@
           esc(I18N[code].languageName) + '</option>';
       }).join('');
 
-      App.$root.html(
+      App.root.innerHTML = (
         '<div class="sc-header">' +
           '<h3>' + esc(SCRIPT_NAME) + ' <small>v' + esc(VERSION) + '</small></h3>' +
           '<div class="sc-header-right">' +
@@ -1345,11 +1392,12 @@
     },
 
     refreshMinTimeHint: function () {
-      if (!App.$root) return;
       const html = App.minTimeHintHtml();
-      const $old = App.$root.find('.sc-min-time');
-      if ($old.length) $old.replaceWith(html);
-      else App.$root.find('.sc-time-error').after(html);
+      const old = App.find('.sc-min-time');
+      const anchor = old || App.find('.sc-time-error');
+      if (!anchor) return;
+      anchor.insertAdjacentHTML('afterend', html);
+      if (old) old.remove();
     },
 
     minTimeHintHtml: function () {
@@ -1380,9 +1428,12 @@
 
     renderMessage: function () {
       const m = App.state.message;
-      const $box = App.$root.find('.sc-message');
-      if (!m) { $box.empty().hide(); return; }
-      $box.attr('class', 'sc-message sc-message-' + m.type).text(t(m.key, m.params)).show();
+      const box = App.find('.sc-message');
+      if (!box) return;
+      if (!m) { box.textContent = ''; setVisible(box, false); return; }
+      box.className = 'sc-message sc-message-' + m.type;
+      box.textContent = t(m.key, m.params);
+      setVisible(box, true);
     },
 
     setMessage: function (type, key, params) {
@@ -1392,13 +1443,12 @@
 
     renderSummary: function () {
       const plan = App.state.plan;
-      const $box = App.$root.find('.sc-summary');
-      if (!plan) { $box.html('<span class="sc-muted">' + esc(t('summaryEmpty')) + '</span>'); return; }
+      if (!plan) { App.setHtml('.sc-summary', '<span class="sc-muted">' + esc(t('summaryEmpty')) + '</span>'); return; }
       const item = function (label, value, icon) {
         return '<span class="sc-sum-item">' + (icon ? '<span class="icon header ' + icon + '"></span> ' : '') +
           '<b>' + esc(label) + ':</b> ' + esc(value) + '</span>';
       };
-      $box.html(
+      App.setHtml('.sc-summary',
         item(t('wood'), fmtNum(plan.totals.wood), 'wood') +
         item(t('clay'), fmtNum(plan.totals.clay), 'stone') +
         item(t('iron'), fmtNum(plan.totals.iron), 'iron') +
@@ -1411,15 +1461,14 @@
 
     renderBatches: function () {
       const s = App.state;
-      const $box = App.$root.find('.sc-batches');
       if (!s.plan || s.planStale) {
-        $box.html(s.planStale ? '<div class=\"sc-muted\">' + esc(t('recalcNeeded')) + '</div>' : '');
+        App.setHtml('.sc-batches', s.planStale ? '<div class="sc-muted">' + esc(t('recalcNeeded')) + '</div>' : '');
         return;
       }
       const plan = s.plan;
       let html = '';
       if (!plan.squads.length) {
-        html += '<div class=\"sc-muted\">' + esc(t('noSquads')) + '</div>';
+        html += '<div class="sc-muted">' + esc(t('noSquads')) + '</div>';
       } else {
         html += '<h4>' + esc(t('batchesTitle')) + '</h4><div class="sc-batch-list">';
         plan.batches.forEach(function (batch, i) {
@@ -1440,16 +1489,15 @@
       }
       const skipped = plan.skipped;
       if (skipped.noTroops || skipped.noRally || skipped.noOptions) {
-        html += '<div class=\"sc-muted\">' + esc(t('skipped', skipped)) + '</div>';
+        html += '<div class="sc-muted">' + esc(t('skipped', skipped)) + '</div>';
       }
-      if (plan.coordMissing) html += '<div class=\"sc-error\">' + esc(t('noCoord', { n: plan.coordMissing })) + '</div>';
-      $box.html(html);
+      if (plan.coordMissing) html += '<div class="sc-error">' + esc(t('noCoord', { n: plan.coordMissing })) + '</div>';
+      App.setHtml('.sc-batches', html);
     },
 
     renderPreview: function () {
       const s = App.state;
-      const $box = App.$root.find('.sc-preview');
-      if (!s.plan || s.planStale || !s.plan.squads.length) { $box.empty(); return; }
+      if (!s.plan || s.planStale || !s.plan.squads.length) { App.setHtml('.sc-preview', ''); return; }
       let html = '<button type="button" class="btn sc-toggle-preview">' +
         esc(s.previewOpen ? t('hidePreview') : t('showPreview')) + '</button>';
       if (s.previewOpen) {
@@ -1489,17 +1537,16 @@
         });
         html += '</table>';
       }
-      $box.html(html);
+      App.setHtml('.sc-preview', html);
     },
 
     renderTimer: function () {
-      if (!App.$root) return;
-      const $box = App.$root.find('.sc-timer');
-      if (!$box.length) return;
+      const box = App.find('.sc-timer');
+      if (!box) return;
       const now = Clock.now();
       const upcoming = Alerts.returns.filter(function (r) { return r.time > now; });
       if (!upcoming.length) {
-        $box.html('<span class="sc-muted">' + esc(t('noReturns')) + '</span>' +
+        box.innerHTML = ('<span class="sc-muted">' + esc(t('noReturns')) + '</span>' +
           (App.state.timerFromAllPages ? '' : '<div class="sc-muted">' + esc(t('timerHint')) + '</div>'));
         return;
       }
@@ -1517,15 +1564,15 @@
       });
       html += '</ol>';
       if (!App.state.timerFromAllPages) html += '<div class="sc-muted">' + esc(t('timerHint')) + '</div>';
-      $box.html(html);
+      box.innerHTML = html;
     },
 
     showReturnBanner: function (count) {
-      if (!App.$root) return;
-      App.$root.find('.sc-banner').html(
+      const banner = App.setHtml('.sc-banner',
         esc(t('returnedAlert', { n: count })) +
         ' <button type="button" class="btn sc-dismiss">' + esc(t('dismiss')) + '</button>'
-      ).show();
+      );
+      setVisible(banner, true);
     },
 
     // ----- settings ---------------------------------------------------------
@@ -1547,9 +1594,8 @@
     validateReserveText: function () {
       const st = App.state.settings;
       const parsed = Core.parseReserveRules(st.villageReserveText, App.state.units);
-      const $err = App.$root.find('.sc-reserve-error');
-      if (parsed.errors.length) $err.text(t('invalidLines', { lines: parsed.errors.join(', ') })).show();
-      else $err.empty().hide();
+      const message = parsed.errors.length ? t('invalidLines', { lines: parsed.errors.join(', ') }) : '';
+      setVisible(App.setText('.sc-reserve-error', message), !!message);
       return parsed;
     },
 
@@ -1559,18 +1605,19 @@
       App.state.units.forEach(function (u) {
         st.units[u] = list ? list.indexOf(u) !== -1 : u !== PALADIN_UNIT;
       });
-      App.$root.find('.sc-unit-enabled').each(function () {
-        this.checked = !!st.units[$(this).data('unit')];
+      App.findAll('.sc-unit-enabled').forEach(function (box) {
+        box.checked = !!st.units[box.dataset.unit];
       });
       App.settingsChanged();
     },
 
     setSeconds: function (seconds) {
       App.state.settings.seconds = seconds;
-      App.$root.find('.sc-time').val(Core.formatHhMm(seconds));
-      App.$root.find('.sc-time-error').hide();
-      App.$root.find('.sc-preset').each(function () {
-        $(this).toggleClass('sc-active', PRESET_HOURS[$(this).data('preset')] * 3600 === seconds);
+      const input = App.find('.sc-time');
+      if (input) input.value = Core.formatHhMm(seconds);
+      App.show('.sc-time-error', false);
+      App.findAll('.sc-preset').forEach(function (btn) {
+        btn.classList.toggle('sc-active', PRESET_HOURS[btn.dataset.preset] * 3600 === seconds);
       });
       App.settingsChanged();
     },
@@ -1580,8 +1627,8 @@
     calculate: function () {
       const s = App.state;
       if (s.busy || s.sending) return;
-      const seconds = Core.parseTime(App.$root.find('.sc-time').val());
-      if (!seconds) { App.$root.find('.sc-time-error').show(); return; }
+      const seconds = Core.parseTime(App.value('.sc-time'));
+      if (!seconds) { App.show('.sc-time-error', true); return; }
       s.settings.seconds = seconds;
       const reserve = App.validateReserveText();
 
@@ -1593,7 +1640,8 @@
       }
 
       s.busy = true;
-      App.$root.find('.sc-calc').addClass('btn-disabled');
+      const calcBtn = App.find('.sc-calc');
+      if (calcBtn) calcBtn.classList.add('btn-disabled');
       App.setMessage(null);
 
       App.loadAllPages().then(function (data) {
@@ -1634,8 +1682,9 @@
       }).then(function () {
         s.busy = false;
         s.progress = '';
-        App.$root.find('.sc-calc').removeClass('btn-disabled');
-        App.$root.find('.sc-progress').text('');
+        const btn = App.find('.sc-calc');
+        if (btn) btn.classList.remove('btn-disabled');
+        App.setText('.sc-progress', '');
         App.renderSummary();
         App.renderBatches();
         App.renderPreview();
@@ -1646,7 +1695,7 @@
 
     progress: function (text) {
       App.state.progress = text;
-      App.$root.find('.sc-progress').text(text);
+      App.setText('.sc-progress', text);
     },
 
     loadPage: function (page, total) {
@@ -1762,7 +1811,7 @@
     },
 
     saveProfile: function () {
-      const name = String(App.$root.find('.sc-profile-name').val() || '').trim().slice(0, 40);
+      const name = String(App.value('.sc-profile-name') || '').trim().slice(0, 40);
       if (!name) { App.setMessage('error', 'profileNameRequired'); return; }
       App.readTimeInput();
       App.state.profiles[name] = JSON.parse(JSON.stringify(App.state.settings));
@@ -1772,7 +1821,7 @@
     },
 
     loadProfile: function () {
-      const name = App.$root.find('.sc-profile-select').val();
+      const name = App.value('.sc-profile-select');
       const profile = name && App.state.profiles[name];
       if (!profile) return;
       App.state.settings = mergeSettings(defaultSettings(App.state.units), profile);
@@ -1783,7 +1832,7 @@
     },
 
     deleteProfile: function () {
-      const name = App.$root.find('.sc-profile-select').val();
+      const name = App.value('.sc-profile-select');
       if (!name || !App.state.profiles[name]) return;
       delete App.state.profiles[name];
       App.persist();
@@ -1792,7 +1841,7 @@
     },
 
     readTimeInput: function () {
-      const seconds = Core.parseTime(App.$root.find('.sc-time').val());
+      const seconds = Core.parseTime(App.value('.sc-time'));
       if (seconds) App.state.settings.seconds = seconds;
       return seconds;
     },
@@ -1802,7 +1851,7 @@
         App.setMessage('error', err.key, err.params);
       } else {
         console.error(LOG_PREFIX, err);
-        if (App.$root) App.setMessage('error', 'errorGeneric');
+        if (App.root) App.setMessage('error', 'errorGeneric');
       }
       if (window.UI && typeof window.UI.ErrorMessage === 'function' && err instanceof UserError) {
         window.UI.ErrorMessage(t(err.key, err.params));
@@ -1812,15 +1861,29 @@
     // ----- events -----------------------------------------------------------
 
     bindEvents: function () {
-      const $r = App.$root;
+      const root = App.root;
+      // Event delegation: one listener per event type on the panel root. The
+      // panel's inner HTML is re-rendered often, so handlers match by selector.
+      const handlers = {};
       const on = function (events, selector, handler) {
-        $r.on(events.split(' ').map(function (e) { return e + EVENT_NS; }).join(' '), selector, function (ev) {
-          try { handler.call(this, ev); } catch (e) { App.handleError(e); }
+        events.split(' ').forEach(function (type) {
+          if (!handlers[type]) {
+            handlers[type] = [];
+            root.addEventListener(type, function (ev) {
+              if (!(ev.target instanceof Element)) return;
+              handlers[type].forEach(function (h) {
+                const el = ev.target.closest(h.selector);
+                if (!el || !root.contains(el)) return;
+                try { h.handler.call(el, ev); } catch (e) { App.handleError(e); }
+              });
+            });
+          }
+          handlers[type].push({ selector: selector, handler: handler });
         });
       };
 
       // Any click on the panel counts as "seen": restore the tab title.
-      $r.on('click' + EVENT_NS, function () {
+      root.addEventListener('click', function () {
         Alerts.clearTitle();
         if (App.state.sound && Alerts.audioCtx && Alerts.audioCtx.state === 'suspended') Alerts.audioCtx.resume();
       });
@@ -1832,20 +1895,20 @@
         App.render();
       });
 
-      on('click', '.sc-preset', function () { App.setSeconds(PRESET_HOURS[$(this).data('preset')] * 3600); });
+      on('click', '.sc-preset', function () { App.setSeconds(PRESET_HOURS[this.dataset.preset] * 3600); });
       on('change', '.sc-time', function () {
         const seconds = Core.parseTime(this.value);
-        App.$root.find('.sc-time-error').toggle(!seconds);
+        App.show('.sc-time-error', !seconds);
         if (seconds) App.setSeconds(seconds);
       });
 
-      on('click', '.sc-troop-profile', function () { App.applyTroopProfile($(this).data('profile')); });
+      on('click', '.sc-troop-profile', function () { App.applyTroopProfile(this.dataset.profile); });
       on('change', '.sc-unit-enabled', function () {
-        App.state.settings.units[$(this).data('unit')] = this.checked;
+        App.state.settings.units[this.dataset.unit] = this.checked;
         App.settingsChanged();
       });
       on('input change', '.sc-reserve', function () {
-        App.state.settings.reserve[$(this).data('unit')] = Math.max(0, Math.floor(Number(this.value) || 0));
+        App.state.settings.reserve[this.dataset.unit] = Math.max(0, Math.floor(Number(this.value) || 0));
         App.settingsChanged();
       });
       on('change', '.sc-never-knight', function () {
@@ -1853,7 +1916,7 @@
         App.settingsChanged();
       });
       on('change', '.sc-option', function () {
-        App.state.settings.options[$(this).data('option')] = this.checked;
+        App.state.settings.options[this.dataset.option] = this.checked;
         App.refreshMinTimeHint();
         App.settingsChanged();
       });
@@ -1876,7 +1939,7 @@
         if (!Alerts.beep()) App.setMessage('error', 'soundUnsupported');
       });
       on('click', '.sc-dismiss', function () {
-        App.$root.find('.sc-banner').hide().empty();
+        setVisible(App.setHtml('.sc-banner', ''), false);
         Alerts.clearTitle();
       });
 
@@ -1885,7 +1948,7 @@
       on('click', '.sc-profile-delete', App.deleteProfile);
 
       on('click', '.sc-calc', App.calculate);
-      on('click', '.sc-send', function () { App.sendBatch(Number($(this).data('batch'))); });
+      on('click', '.sc-send', function () { App.sendBatch(Number(this.dataset.batch)); });
       on('click', '.sc-toggle-preview', function () {
         App.state.previewOpen = !App.state.previewOpen;
         App.renderPreview();
@@ -1935,16 +1998,20 @@
         p + ' .sc-preview-table td { vertical-align: top; }',
         p + ' .sc-cell img { width: 14px; height: 14px; vertical-align: middle; }'
       ].join('\n');
-      $('<style>', { id: STYLE_ID, text: css }).appendTo('head');
+      const style = document.createElement('style');
+      style.id = STYLE_ID;
+      style.textContent = css;
+      (document.head || document.documentElement).appendChild(style);
     }
   };
 
   function destroy() {
     Alerts.destroy();
-    if (App.$root) App.$root.off(EVENT_NS).remove();
-    App.$root = null;
-    $('#' + PANEL_ID).remove();
-    $('#' + STYLE_ID).remove();
+    // Removing the root also drops its delegated listeners.
+    if (App.root) App.root.remove();
+    App.root = null;
+    removeById(PANEL_ID);
+    removeById(STYLE_ID);
     if (window.ScavengeCommander && window.ScavengeCommander.destroy === destroy) delete window.ScavengeCommander;
   }
 
@@ -1962,7 +2029,10 @@
 
   /** Console helper: describes the data found on this page (shapes only, no values). */
   function debugInfo() {
-    const text = $('script:contains("ScavengeMassScreen")').text();
+    const script = Array.prototype.find.call(document.getElementsByTagName('script'), function (el) {
+      return (el.textContent || '').indexOf('ScavengeMassScreen') !== -1;
+    });
+    const text = script ? script.textContent : '';
     const describe = function (v) {
       if (Array.isArray(v)) return 'array(' + v.length + ')' + (v.length && v[0] && typeof v[0] === 'object' ? ' of {' + Object.keys(v[0]).slice(0, 12).join(',') + '}' : '');
       const keys = Object.keys(v);
