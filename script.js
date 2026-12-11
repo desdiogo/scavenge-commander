@@ -157,6 +157,7 @@
       errorBotCheck: 'O jogo pediu a verificação contra bots. Resolva-a e tente de novo.',
       errorRequest: 'Erro ao carregar a página {n}.',
       errorGeneric: 'Ocorreu um erro. Veja o console (F12).',
+      optionNames: { 1: 'Pequena Coleta', 2: 'Média Coleta', 3: 'Grande Coleta', 4: 'Extrema Coleta' },
       units: {
         spear: 'Lanceiro', sword: 'Espadachim', axe: 'Bárbaro', archer: 'Arqueiro',
         spy: 'Explorador', light: 'Cavalaria leve', marcher: 'Arqueiro a cavalo',
@@ -254,6 +255,7 @@
       errorBotCheck: 'The game is asking for the bot check. Solve it and try again.',
       errorRequest: 'Error loading page {n}.',
       errorGeneric: 'Something went wrong. See the console (F12).',
+      optionNames: { 1: 'Lackadaisical Looters', 2: 'Humble Haulers', 3: 'Clever Collectors', 4: 'Great Gatherers' },
       units: {
         spear: 'Spear fighter', sword: 'Swordsman', axe: 'Axeman', archer: 'Archer',
         spy: 'Scout', light: 'Light cavalry', marcher: 'Mounted archer',
@@ -1217,8 +1219,10 @@
       return icon + esc(unitName(unit));
     },
 
+    /** Name in the panel language first, then the game's own name, then "Option N". */
     optionLabel: function (id) {
-      return App.state.optionNames[id] || t('option', { n: id });
+      const dict = I18N[currentLang] || I18N[FALLBACK_LANG];
+      return (dict.optionNames && dict.optionNames[id]) || App.state.optionNames[id] || t('option', { n: id });
     },
 
     collectReturns: function (villages) {
