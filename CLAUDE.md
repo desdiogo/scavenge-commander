@@ -185,8 +185,9 @@ For each village:
    - *Highest carry* / *Cheapest*: walk units in priority order and take `min(available[u], floor(remainingCap / carry[u]))` of each.
    - *Proportional*: find the largest fraction `f` of the remaining pool whose carry ≤ `remainingCap`, take `floor(f · available[u])` of each unit, then use any leftover capacity greedily (still rounding down).
    - In `together` mode, when `t < T`, units left over (whole units did not fit) go into each option's room up to `maxCarry_o(T)`, so the time limit still holds.
-5. Skip any squad with carry 0. Skip villages with no rally point or no available troops.
-6. Each squad's real carry = `Σ count[u] · carry[u]`. Compute its duration with the formula. Return time = now + duration.
+5. **Minimum population:** the game refuses a squad with less than **10 population** (`MIN_SQUAD_POP`; e.g. 10 spear, 3 light cavalry, 2 heavy cavalry, 1 paladin). Unit pop is read from the page / `interface.php`, falling back to `DEFAULT_UNIT_DATA`. While any squad is below it, drop the candidate option with the **lowest loot factor** and split again among the remaining options. If no option is left, skip the village (`tooFew`).
+6. Skip any squad with carry 0. Skip villages with no rally point or no available troops.
+7. Each squad's real carry = `Σ count[u] · carry[u]`. Compute its duration with the formula. Return time = now + duration.
 
 Keep the algorithm in **pure functions** (no DOM, no globals), so they can be tested in the browser console with fake data.
 
