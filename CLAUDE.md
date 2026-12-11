@@ -86,7 +86,7 @@ maxCarry(T) = sqrt( ( (T / duration_factor − duration_initial_seconds) ^ (1 / 
 
 - Read carry values from the page/game data whenever possible (`ScavengeMassScreen` data, or `game_data` if present). ZZ1 paladin skills can change carry. Never rely only on a hard-coded table.
 - Always multiply by the village's **`unit_carry_factor`** (see 5.5).
-- Fallback when the page has no carry data: `/interface.php?func=get_unit_info` (one request, through the queue, cached in memory for the session).
+- Fallback when the page has no carry data: `/interface.php?func=get_unit_info` (one request, through the queue, cached in `localStorage` per world for 24 h, failures included, so world data is never requested more than once per hour).
 - Units that can scavenge: everything with carry > 0 except `snob`. `knight` is controlled by its option. Ignore `militia`, `spy`, rams, catapults, and any unit with carry 0.
 - Read the unit list from `game_data.units` so archer-less worlds work.
 
