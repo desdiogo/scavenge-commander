@@ -614,16 +614,17 @@
 
     /** Reads everything we need from a parsed page Document. */
     parseDocument: function (doc) {
-      if (Parser.isBotCheck(doc.documentElement ? doc.documentElement.innerHTML : '')) {
-        throw new UserError('errorBotCheck');
-      }
       let data = null;
       const scripts = doc.getElementsByTagName('script');
       for (let i = 0; i < scripts.length && !data; i++) {
         const text = scripts[i].textContent || '';
         if (text.indexOf('ScavengeMassScreen') !== -1) data = Parser.parseScreenScript(text);
       }
-      if (!data) return null;
+      if (!data) {
+        // Only blame the bot check when the data is missing AND its dialog is on the page.
+        if (Parser.isBotCheck(doc)) throw new UserError('errorBotCheck');
+        return null;
+      }
       const coordMap = Parser.coordMap(doc);
       return {
         optionBases: Parser.optionBases(data.options),
@@ -634,8 +635,9 @@
       };
     },
 
-    isBotCheck: function (html) {
-      return /bot_check|botprotection_quest|id="bot_protect/i.test(html || '');
+    /** True when the bot-protection challenge is shown (elements, not text in scripts). */
+    isBotCheck: function (doc) {
+      return !!(doc && doc.querySelector && doc.querySelector('#bot_check, #botprotection_quest'));
     },
 
     optionBases: function (options) {
@@ -1564,7 +1566,6 @@
     loadPage: function (page, total) {
       App.progress(t('loadingPage', { n: page + 1, total: total || '?' }));
       return RequestQueue.run(function () { return fetchHtml(massUrl(page)); }).then(function (html) {
-        if (Parser.isBotCheck(html)) throw new UserError('errorBotCheck');
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const data = Parser.parseDocument(doc);
         if (!data) throw new UserError('errorData');
