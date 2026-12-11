@@ -79,6 +79,8 @@
       presetSleep: 'Dormir (8h)',
       customTime: 'Personalizado (hh:mm)',
       invalidTime: 'Tempo inválido. Use hh:mm (ex.: 03:30).',
+      minTimeHint: 'Coleta mais curta possível neste mundo: cerca de {min}.',
+      timeTooShort: 'Tempo curto demais: neste mundo a coleta mais curta dura cerca de {min}. Escolha um tempo maior.',
       unitsTitle: 'Tropas',
       unit: 'Unidade',
       use: 'Usar',
@@ -173,6 +175,8 @@
       presetSleep: 'Sleep (8h)',
       customTime: 'Custom (hh:mm)',
       invalidTime: 'Invalid time. Use hh:mm (e.g. 03:30).',
+      minTimeHint: 'Shortest possible scavenge on this world: about {min}.',
+      timeTooShort: 'Time too short: on this world the shortest scavenge takes about {min}. Pick a longer time.',
       unitsTitle: 'Troops',
       unit: 'Unit',
       use: 'Use',
@@ -1142,6 +1146,7 @@
       unitsCfg: null,
       interfaceUnits: null,
       optionNames: {},
+      optionBases: {},
       settings: null,
       profiles: {},
       sound: true,
@@ -1174,6 +1179,7 @@
         const data = Parser.parseDocument(document);
         if (data) {
           s.optionNames = data.optionNames;
+          s.optionBases = data.optionBases;
           s.unitsCfg = data.unitsCfg;
           Alerts.setReturns(App.collectReturns(data.villages));
         } else {
@@ -1279,6 +1285,7 @@
         '<label class="sc-inline">' + esc(t('customTime')) + ' <input type="text" class="sc-time" size="5" value="' +
         esc(Core.formatHhMm(st.seconds)) + '"></label>' +
         '<div class="sc-error sc-time-error" style="display:none">' + esc(t('invalidTime')) + '</div>' +
+        App.minTimeHintHtml() +
         '</td></tr></table>';
 
       html += '<table class="vis sc-table"><tr><th colspan="3">' + esc(t('unitsTitle')) + ' ' +
@@ -1322,6 +1329,20 @@
         '</td></tr></table>';
 
       return html;
+    },
+
+    refreshMinTimeHint: function () {
+      if (!App.$root) return;
+      const html = App.minTimeHintHtml();
+      const $old = App.$root.find('.sc-min-time');
+      if ($old.length) $old.replaceWith(html);
+      else App.$root.find('.sc-time-error').after(html);
+    },
+
+    minTimeHintHtml: function () {
+      const min = Core.minDuration(App.state.optionBases, App.state.settings.options);
+      if (min === null) return '';
+      return '<div class="sc-muted sc-min-time">' + esc(t('minTimeHint', { min: Clock.countdown(min * 1000) })) + '</div>';
     },
 
     sideHtml: function () {
@@ -1551,6 +1572,13 @@
       s.settings.seconds = seconds;
       const reserve = App.validateReserveText();
 
+      // Known minimum (from the page on screen): stop before any request.
+      const knownMin = Core.minDuration(s.optionBases, s.settings.options);
+      if (knownMin !== null && seconds < knownMin) {
+        App.setMessage('error', 'timeTooShort', { min: Clock.countdown(knownMin * 1000) });
+        return;
+      }
+
       s.busy = true;
       App.$root.find('.sc-calc').addClass('btn-disabled');
       App.setMessage(null);
@@ -1562,6 +1590,11 @@
       }).then(function (res) {
         const data = res.data;
         if (Object.keys(data.optionNames).length) s.optionNames = data.optionNames;
+        if (Object.keys(data.optionBases).length) s.optionBases = data.optionBases;
+        const minSeconds = Core.minDuration(data.optionBases, s.settings.options);
+        if (minSeconds !== null && s.settings.seconds < minSeconds) {
+          throw new UserError('timeTooShort', { min: Clock.countdown(minSeconds * 1000) });
+        }
         s.unitData = res.unitData;
         const ctx = {
           units: s.units,
@@ -1594,6 +1627,7 @@
         App.renderBatches();
         App.renderPreview();
         App.renderTimer();
+        App.refreshMinTimeHint();
       });
     },
 
@@ -1807,6 +1841,7 @@
       });
       on('change', '.sc-option', function () {
         App.state.settings.options[$(this).data('option')] = this.checked;
+        App.refreshMinTimeHint();
         App.settingsChanged();
       });
       on('change', '.sc-priority', function () {
