@@ -33,9 +33,6 @@
   // World data (interface.php) is read at most once per this period per world.
   // Script Library rule: no world data collection more than once per hour.
   const UNIT_INFO_TTL_MS = 24 * 60 * 60 * 1000;
-  const BATCH_STATE_KEYS = {
-    pending: 'batchPending', sending: 'batchSending', sent: 'batchSent', failed: 'batchFailed', blocked: 'batchBlocked'
-  };
   const UPCOMING_LIST_SIZE = 10;
   const OPTION_IDS = [1, 2, 3, 4];
 
@@ -143,12 +140,6 @@
       sendNextOne: 'Enviar lote {n} de {total} (1 envio)',
       batchSendingN: 'Enviando lote {n} de {total}...',
       batchProgress: '{done} de {total} lotes enviados',
-      batchChip: 'Lote {n}: {state}',
-      batchPending: 'aguardando',
-      batchSending: 'enviando',
-      batchSent: 'enviado',
-      batchFailed: 'falhou',
-      batchBlocked: 'bloqueado',
       allSent: 'Todos os lotes foram enviados.',
       batchStopped: 'Envio interrompido porque um lote falhou. Clique em Calcular de novo.',
       squadsRefused: 'O jogo recusou {n} envio(s).',
@@ -251,12 +242,6 @@
       sendNextOne: 'Send batch {n} of {total} (1 squad)',
       batchSendingN: 'Sending batch {n} of {total}...',
       batchProgress: '{done} of {total} batches sent',
-      batchChip: 'Batch {n}: {state}',
-      batchPending: 'waiting',
-      batchSending: 'sending',
-      batchSent: 'sent',
-      batchFailed: 'failed',
-      batchBlocked: 'blocked',
       allSent: 'All batches have been sent.',
       batchStopped: 'Sending stopped because a batch failed. Click Calculate again.',
       squadsRefused: 'The game refused {n} squad(s).',
@@ -1562,14 +1547,8 @@
         }
         // test-only: end
 
-        // Progress: one square per batch, then "x of y sent".
-        html += '<div class="sc-batch-progress">';
-        statuses.forEach(function (st, i) {
-          const title = t('batchChip', { n: i + 1, state: t(BATCH_STATE_KEYS[st.state]) });
-          html += '<span class="sc-chip sc-chip-' + st.state + (st.failed ? ' sc-chip-partial' : '') +
-            '" title="' + esc(title) + '"></span>';
-        });
-        html += ' <span class="sc-batch-count">' + esc(t('batchProgress', { done: done, total: total })) + '</span></div>';
+        // Progress as plain text; role="status" lets screen readers announce it.
+        html += '<div class="sc-batch-progress" role="status">' + esc(t('batchProgress', { done: done, total: total })) + '</div>';
 
         // One button: always the next pending batch. Each click sends one batch.
         if (stopped) {
@@ -2138,13 +2117,7 @@
         p + ' .sc-upcoming { margin: 4px 0 0 18px; padding: 0; }',
         p + ' .sc-actions { margin: 8px 0; }',
         p + ' .sc-progress { margin-left: 8px; }',
-        p + ' .sc-batch-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 4px 0 8px; }',
-        p + ' .sc-chip { display: inline-block; width: 12px; height: 12px; border: 1px solid #7d6a45; background: #e8dcc0; box-sizing: border-box; }',
-        p + ' .sc-chip-sending { background: #e0b84a; }',
-        p + ' .sc-chip-sent { background: #4c9a2a; border-color: #2f6a17; }',
-        p + ' .sc-chip-partial { background: #b5a030; }',
-        p + ' .sc-chip-failed, ' + p + ' .sc-chip-blocked { background: #c0392b; border-color: #7a1100; }',
-        p + ' .sc-batch-count { margin-left: 6px; }',
+        p + ' .sc-batch-progress { margin: 4px 0 8px; }',
         p + ' .sc-send { font-size: 110%; padding: 4px 12px; }',
         p + ' .sc-done { font-weight: bold; }',
         p + ' .sc-preview { margin-top: 8px; }',
