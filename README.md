@@ -34,7 +34,7 @@ A mass-scavenging planner for **Tribal Wars**. You choose how long to scavenge a
 **It does:**
 - Read the troops at home and the scavenging options of **all your villages**, even when they span several pages, respecting the selected group.
 - Work out how many troops to send to each option so that no scavenge lasts longer than the chosen time.
-- Show a summary and a preview, and create one button per batch of up to 50 squads.
+- Show a summary and a preview, and split the squads into batches of up to 50, sent with one button.
 - Tell you when a scavenge returns, with a countdown, a sound and a notice in the tab title.
 
 **It doesn't:**
@@ -67,8 +67,8 @@ A mass-scavenging planner for **Tribal Wars**. You choose how long to scavenge a
 1. Click the quick bar entry. If you are not on the mass scavenging screen, the script takes you there. Click it again to open the panel.
 2. Pick the time: **Short cycle (2h)**, **Medium cycle (4h)**, **Sleep (8h)** or a custom time.
 3. Pick the troops, for example with the **Attack**, **Defense** or **All** buttons, and adjust the reserve.
-4. Click **Calculate**. The summary, the send buttons and the preview appear. Nothing has been sent yet.
-5. Click each **Send batch** button to send it.
+4. Click **Calculate**. The summary, the send button and the preview appear. Nothing has been sent yet.
+5. Click **Send batch 1 of N**. The button moves on to the next batch: click it again until every batch is sent.
 
 Settings are saved in your browser and come back the next time you open the panel.
 
@@ -84,7 +84,7 @@ At the top of the panel, refreshed on every **Calculate**. It shows:
 | Last return | Server time when the last scavenge of the plan returns. |
 | Villages | How many villages send at least one squad. |
 | Squads | Total squads (one per village and option). |
-| Batches | How many send buttons are created (up to 50 squads per batch). |
+| Batches | How many batches the squads are split into (up to 50 squads each), i.e. how many clicks it takes to send everything. |
 
 ### Scavenging time
 
@@ -214,11 +214,13 @@ Profiles only fill in settings. To send, you still click **Calculate** and then 
 ### Calculate, batches and preview
 
 - **Calculate** reads every village page again and builds the plan. **It sends nothing.**
-- After calculating, the **Send batch N (X squads)** buttons appear, each with up to 50 squads. One click sends one batch.
-- Each button shows its state: *sending...*, *sent*, *sent with N failure(s)*, *failed* or *blocked*.
-- While a batch is being sent, the other buttons are locked.
-- If a batch fails, the following ones are **blocked**. Click **Calculate** again to build a new plan from fresh data.
-- If you change **any setting** after calculating, the buttons disappear until you calculate again. That way an old plan is never sent.
+- After calculating, the squads are split into batches of up to 50, and **one button** appears: **Send batch 1 of N (X squads)**. One click sends one batch.
+- After each batch the button moves on to the next one (**Send batch 2 of N**…). It waits for your next click: nothing is sent by itself.
+- The button stays locked while a batch is being sent and for about 1 second after it, so a double click does not send two batches.
+- A progress bar shows one square per batch: grey = waiting, green = sent, red = failed, plus "X of N batches sent". Hover a square to see its batch and state.
+- When everything is sent, the button is replaced by *All batches have been sent*. If the game refused some squads, the panel says how many.
+- If a batch fails, the rest are **blocked** and the button disappears. Click **Calculate** again to build a new plan from fresh data.
+- If you change **any setting** after calculating, the button disappears until you calculate again. That way an old plan is never sent.
 - It also shows how many villages were skipped and why: no available troops, no rally point, or no free option.
 - **Show preview** opens a table with, per village: the troops for each option, total carry, estimated loot and return time. Locked and running options are marked.
 
@@ -289,7 +291,7 @@ Want another language? Translations are a single dictionary inside `script.js`. 
 | "The game is asking for the bot check" | Solve the check in the game and click **Calculate** again. |
 | "Time too short" | The chosen time is shorter than the shortest possible scavenge on the world. Use a time equal to or longer than the minimum shown under the time field. |
 | "No squad can be sent with these settings" | Check that units are ticked, the reserve isn't too high, and options are ticked and unlocked. |
-| The send buttons disappeared | A setting changed after calculating. Click **Calculate** again. |
+| The send button disappeared | A setting changed after calculating, or a batch failed. Click **Calculate** again. |
 | "Unknown coordinates..." | The script couldn't find the coordinates of some villages, so the per-village reserve doesn't apply to them. The global reserve still does. |
 | The old link keeps loading the previous version | `@main` is cached. Use the link with the commit hash or the version tag. |
 | No sound | Click the panel once (browsers require a click before playing sound) and use **Test sound**. |
@@ -297,6 +299,8 @@ Want another language? Translations are a single dictionary inside `script.js`. 
 ## Development
 
 See [`CLAUDE.md`](CLAUDE.md) for the full specification, rules, algorithm and testing checklist.
+
+**Testing with few villages:** to see several batches with only a few villages, run `ScavengeCommander.setBatchSize(1)` in the Console (F12), then click **Calculate**. Each batch then has a single squad, and the panel shows a "test mode" notice. The value is not saved: reload the page to go back to 50.
 
 ## Credits
 

@@ -34,7 +34,7 @@ Planejador de coleta em massa para o **Tribal Wars**. Você escolhe por quanto t
 **Faz:**
 - Lê as tropas em casa e as opções de coleta de **todas as aldeias**, inclusive quando elas ocupam várias páginas, e respeita o grupo selecionado.
 - Calcula quantas tropas mandar em cada opção para que nenhuma coleta passe do tempo escolhido.
-- Mostra um resumo e uma prévia, e gera um botão para cada lote de até 50 envios.
+- Mostra um resumo e uma prévia, e divide os envios em lotes de até 50, enviados por um único botão.
 - Avisa quando uma coleta volta, com contagem regressiva, som e aviso no título da aba.
 
 **Não faz:**
@@ -67,8 +67,8 @@ Planejador de coleta em massa para o **Tribal Wars**. Você escolhe por quanto t
 1. Clique no item da barra de acesso rápido. Se você não estiver na tela de coleta em massa, o script leva você até ela. Clique de novo para abrir o painel.
 2. Escolha o tempo: **Ciclo curto (2h)**, **Ciclo médio (4h)**, **Dormir (8h)** ou um tempo personalizado.
 3. Escolha as tropas, por exemplo com os botões **Ataque**, **Defesa** ou **Todos**, e ajuste a reserva.
-4. Clique em **Calcular**. Aparecem o resumo, os botões de envio e a prévia. Nada foi enviado ainda.
-5. Clique em cada botão **Enviar lote** para enviar.
+4. Clique em **Calcular**. Aparecem o resumo, o botão de envio e a prévia. Nada foi enviado ainda.
+5. Clique em **Enviar lote 1 de N**. O botão passa para o próximo lote: clique de novo até enviar todos.
 
 As configurações ficam salvas no seu navegador e voltam na próxima vez que você abrir o painel.
 
@@ -84,7 +84,7 @@ Fica no topo do painel e é atualizada a cada **Calcular**. Mostra:
 | Última volta | Horário (do servidor) em que a última coleta do plano vai voltar. |
 | Aldeias | Quantas aldeias vão enviar pelo menos uma coleta. |
 | Envios | Total de coletas (uma por aldeia e opção). |
-| Lotes | Quantos botões de envio serão gerados (até 50 envios por lote). |
+| Lotes | Em quantos lotes os envios foram divididos (até 50 envios cada), ou seja, quantos cliques são precisos para enviar tudo. |
 
 ### Tempo da coleta
 
@@ -214,11 +214,13 @@ Os perfis só preenchem as configurações. Para enviar, você ainda precisa cli
 ### Calcular, lotes e prévia
 
 - **Calcular** lê de novo todas as páginas de aldeias e monta o plano. **Não envia nada.**
-- Depois do cálculo aparecem os botões **Enviar lote N (X envios)**, cada um com até 50 envios. Um clique envia um lote.
-- O estado aparece ao lado de cada botão: *enviando...*, *enviado*, *enviado com N falha(s)*, *falhou* ou *bloqueado*.
-- Enquanto um lote está sendo enviado, os outros botões ficam travados.
-- Se um lote falhar, os seguintes são **bloqueados**. Clique em **Calcular** de novo para gerar um plano novo com os dados atualizados.
-- Se você mudar **qualquer configuração** depois de calcular, os botões somem até você calcular de novo. Assim nunca é enviado um plano antigo.
+- Depois do cálculo, os envios são divididos em lotes de até 50 e aparece **um botão**: **Enviar lote 1 de N (X envios)**. Um clique envia um lote.
+- Depois de cada lote, o botão passa para o próximo (**Enviar lote 2 de N**…). Ele espera o seu próximo clique: nada é enviado sozinho.
+- O botão fica travado enquanto o lote é enviado e por cerca de 1 segundo depois, para que um clique duplo não envie dois lotes.
+- Uma barra de progresso mostra um quadradinho por lote: cinza = aguardando, verde = enviado, vermelho = falhou, mais "X de N lotes enviados". Passe o mouse num quadradinho para ver o lote e o estado.
+- Quando tudo foi enviado, o botão dá lugar a *Todos os lotes foram enviados*. Se o jogo recusou alguns envios, o painel diz quantos.
+- Se um lote falhar, os outros ficam **bloqueados** e o botão some. Clique em **Calcular** de novo para gerar um plano novo com os dados atualizados.
+- Se você mudar **qualquer configuração** depois de calcular, o botão some até você calcular de novo. Assim nunca é enviado um plano antigo.
 - Também aparecem a quantidade de aldeias ignoradas e o motivo: sem tropas disponíveis, sem praça de reunião ou sem opção livre.
 - **Mostrar prévia** abre uma tabela com, por aldeia: as tropas de cada opção, a carga total, o saque estimado e o horário de retorno. As opções bloqueadas e em andamento aparecem marcadas.
 
@@ -289,7 +291,7 @@ Quer outro idioma? As traduções ficam num único dicionário dentro do `script
 | "O jogo pediu a verificação contra bots" | Resolva a verificação no jogo e clique em **Calcular** de novo. |
 | "Tempo curto demais" | O tempo escolhido é menor que a coleta mais curta possível no mundo. Use um tempo igual ou maior que o mínimo mostrado embaixo do campo de tempo. |
 | "Nenhum envio possível com essas configurações" | Confira se há unidades marcadas, se a reserva não está alta demais e se há opções marcadas e liberadas. |
-| Os botões de envio sumiram | Uma configuração mudou depois do cálculo. Clique em **Calcular** de novo. |
+| O botão de envio sumiu | Uma configuração mudou depois do cálculo, ou um lote falhou. Clique em **Calcular** de novo. |
 | "Sem coordenada conhecida..." | O script não achou a coordenada de algumas aldeias, então a reserva por aldeia não vale para elas. A reserva geral continua valendo. |
 | O link antigo continua carregando a versão anterior | O `@main` fica em cache. Use o link com o hash do commit ou com a tag de versão. |
 | O som não toca | Clique uma vez no painel (o navegador exige um clique antes de tocar som) e use **Testar som**. |
@@ -297,6 +299,8 @@ Quer outro idioma? As traduções ficam num único dicionário dentro do `script
 ## Desenvolvimento
 
 A especificação completa, as regras, o algoritmo e o checklist de testes estão no [`CLAUDE.md`](CLAUDE.md) (em inglês).
+
+**Testar com poucas aldeias:** para ver vários lotes com poucas aldeias, rode `ScavengeCommander.setBatchSize(1)` no Console (F12) e clique em **Calcular**. Cada lote passa a ter um envio só, e o painel mostra um aviso de "modo de teste". O valor não fica salvo: recarregue a página para voltar a 50.
 
 ## Créditos
 
