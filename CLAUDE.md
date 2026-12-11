@@ -79,7 +79,7 @@ maxCarry(T) = sqrt( ( (T / duration_factor − duration_initial_seconds) ^ (1 / 
 ```
 
 - If `T / duration_factor ≤ duration_initial_seconds`, the option cannot fit in `T`: its max carry is 0.
-- Expected loot per option ≈ `carry · loot_factor`, split evenly between wood, clay and iron. Show it as an estimate.
+- Expected loot per option ≈ `floor(carry · loot_factor)`, split between wood, clay and iron **per squad** (`Core.splitLoot`): each gets `floor(loot / 3)` and the leftover goes to iron (1) or to clay and iron (2), so the three always add up to the loot. Seen on ZZ1: 40 → 13/13/14. Show it as an estimate.
 - Confirm the formula against the reference file, and confirm on ZZ1 that predicted return times match the game's.
 
 ### 5.3 Unit carry
@@ -130,6 +130,7 @@ The original is published at `https://dsbr.innogamescdn.com/api/script/1284/1864
 - Field names not used by the original: `village_name`, `scavenging_squad.return_time` (assumed Unix seconds), and `loot_factor` in the options.
 - `send_squads` response: per-squad failures are read from `squad_responses[]` / `success` / `error`, if present.
 - Coordinates come from the village name or from the table links (`a[href*="village="]`). Without them, the per-village reserve is skipped and a warning is shown.
+- Loot split with a leftover of 2 (e.g. 41): assumed 13/14/14 (clay and iron get +1). A leftover of 1 going to iron is confirmed.
 - `Timing.getCurrentServerTime()` is treated as epoch ms. Display times use the shift read from `#serverDate` / `#serverTime`.
 
 ## 6. Features
