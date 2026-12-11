@@ -110,7 +110,7 @@ The button for the time in use is highlighted. Typing a time in the custom field
 The table lists every unit that can scavenge on the current world.
 
 - **Use:** tick the units that may be sent. Unticked units always stay home.
-- **Reserve (all villages):** how many of that unit stay home **in every village**. Example: with a reserve of 500 spear fighters, a village with 2,000 spear fighters can send at most 1,500.
+- **Reserve** (the global reserve): how many of that unit stay home **in every village**. Hover the column header to see this explanation in the panel. Example: with a reserve of 500 spear fighters, a village with 2,000 spear fighters can send at most 1,500.
 
 The profile buttons tick units in one go:
 

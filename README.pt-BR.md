@@ -110,7 +110,7 @@ O botão do tempo em uso fica destacado. Digitar um tempo no campo personalizado
 A tabela lista todas as unidades que podem coletar no mundo atual.
 
 - **Usar:** marque as unidades que podem ser enviadas. As desmarcadas ficam sempre em casa.
-- **Reserva (todas as aldeias):** quantidade dessa unidade que fica em casa **em toda aldeia**. Exemplo: com reserva de 500 lanceiros, uma aldeia com 2.000 lanceiros pode enviar no máximo 1.500.
+- **Reserva** (a reserva geral): quantidade dessa unidade que fica em casa **em cada aldeia**. Passe o mouse sobre o título da coluna para ver essa explicação no painel. Exemplo: com reserva de 500 lanceiros, uma aldeia com 2.000 lanceiros pode enviar no máximo 1.500.
 
 Os botões de perfil marcam as unidades de uma vez:
 
