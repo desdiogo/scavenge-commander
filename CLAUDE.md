@@ -38,7 +38,7 @@ massScavenge_original.js  # reference only — NOT committed (see .gitignore)
 1. **Nothing automatic.** Every request that sends troops must come directly from a user click. No `setTimeout`/`setInterval`/event/observer may send, click, submit or reload anything.
 2. **Alerts only alert.** The countdown, sound and tab-title notice only inform. They never trigger game actions.
 3. **Rate limit.** At most ~5 requests per second. Put **at least 200 ms between any two requests** (page fetches included). All game requests must go through one shared request queue that enforces this gap.
-4. **No external libraries or resources.** No React, Tailwind, CDNs, fonts, sound files or images from outside the game. Use the jQuery the game already loads (`$`) and plain DOM/Web APIs.
+4. **No external libraries or resources.** No React, Tailwind, CDNs, fonts, sound files or images from outside the game. `script.js` uses only plain DOM/Web APIs (`querySelector`, `fetch`, `DOMParser`, `addEventListener`), not jQuery. The only exceptions are the game's own objects (`TribalWars.post`, `UI`, `Timing`, `game_data`) and the quick-bar loader line (`$.getScript`), which runs before the script.
 5. **No code copied from `massScavenge_original.js`.** That file has no license. Use it **only** to learn how the game works: page parsing, data format, duration formula, send call. Write every line from scratch with your own structure and names.
 6. **Never send the noble (`snob`)**, whatever the settings. Never send the paladin (`knight`) when the "never send paladin" option is on (it is on by default).
 7. **Never exceed the chosen time.** Always round troop counts **down**.
@@ -211,7 +211,7 @@ Keep the algorithm in **pure functions** (no DOM, no globals), so they can be te
 - Wrap everything in an IIFE with `'use strict'`. Expose nothing global except, optionally, a single `window.ScavengeCommander` for debugging.
 - ES2017 is fine (`const`/`let`, arrow functions, `async/await`, template literals). Avoid syntax newer than what current Chrome/Firefox support natively.
 - Suggested sections, in order: header → constants → i18n → storage → request queue → game-data parsing → calculation (pure) → alerts (timer/sound/title) → UI render → event wiring → init.
-- Escape any page-derived text before putting it into HTML (village names!). Prefer `$('<td>').text(...)`.
+- Escape any page-derived text before putting it into HTML (village names!). Use `textContent`, or pass the text through `esc()` before building an HTML string.
 - Handle errors visibly: show a message in the panel (`UI.ErrorMessage` if available) and log with a `[Scavenge Commander]` prefix. No uncaught errors in the console.
 - File header (comment block at the top of `script.js`):
 
