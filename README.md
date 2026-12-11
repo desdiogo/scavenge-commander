@@ -2,45 +2,263 @@
 
 *[Leia em português](README.pt-BR.md)*
 
-A mass-scavenging planner for **Tribal Wars**. It calculates the best way to split your troops across scavenging options for the time you choose and shows the full plan. **You then send each batch with one click.** Nothing is sent automatically.
+A mass-scavenging planner for **Tribal Wars**. You choose how long to scavenge and which troops to use. The script works out how to split the troops of all your villages across the scavenging options and shows the full plan. **You then send each batch with one click.** Nothing is sent automatically.
 
 > Inspired by *Mass Scavenging* by Sophie "Shinko to Kuma". Written from scratch.
 
-## Features
+## Contents
 
-- **One-click presets**: Short cycle (2h), Medium cycle (4h), Sleep (8h), or a custom `hh:mm` time.
-- **Troop profiles**: Attack (axe, light cavalry, mounted archer), Defense (spear, sword, archer), All (everything except the paladin). Save your own named profiles, then load or delete them.
-- **Safety reserve**: keep a minimum of each unit at home in every village, plus per-village rules by coordinate (`500|500 spear=1000 sword=200`). Option to never send the paladin. Nobles are never sent.
-- **Unit priority** when you have more troops than needed: highest carry first, cheapest to replace first, or proportional.
-- **Return timer and alerts**: countdown to the next returning scavenge, a list of upcoming returns, an optional sound (with a test button) and a notice in the browser tab title. Alerts only inform. They never act in the game.
-- **Summary bar**: estimated wood, clay and iron for the round, the time the last scavenge returns, and the number of villages, squads and batches.
-- **Preview table** (collapsible): troops per option, carry, loot and return time for each village.
-- Works with several pages of villages and with village groups.
-- Reads world speed, scavenging values and unit carry from the game, so it works on any world (including worlds with paladin skills).
-- Interface in **Portuguese (Brazil)** and **English**, detected automatically and switchable in the panel.
+- [What it does and what it doesn't](#what-it-does-and-what-it-doesnt)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [The panel, part by part](#the-panel-part-by-part)
+  - [Summary bar](#summary-bar)
+  - [Scavenging time](#scavenging-time)
+  - [Troops and global reserve](#troops-and-global-reserve)
+  - [Scavenging options](#scavenging-options)
+  - [Priority (when there are spare troops)](#priority-when-there-are-spare-troops)
+  - [Per-village reserve](#per-village-reserve)
+  - [Saved profiles](#saved-profiles)
+  - [Upcoming returns and alerts](#upcoming-returns-and-alerts)
+  - [Calculate, batches and preview](#calculate-batches-and-preview)
+- [How the calculation works](#how-the-calculation-works)
+- [Differences from Mass Scavenging](#differences-from-mass-scavenging)
+- [Fair play](#fair-play)
+- [Languages](#languages)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+- [Credits](#credits)
+
+## What it does and what it doesn't
+
+**It does:**
+- Read the troops at home and the scavenging options of **all your villages**, even when they span several pages, respecting the selected group.
+- Work out how many troops to send to each option so that no scavenge lasts longer than the chosen time.
+- Show a summary and a preview, and create one button per batch of up to 50 squads.
+- Tell you when a scavenge returns, with a countdown, a sound and a notice in the tab title.
+
+**It doesn't:**
+- Send anything by itself. Every batch needs a click from you.
+- Click, reload the page or repeat actions on its own.
+- Use Premium Points for scavenging.
+- Send noblemen, ever.
 
 ## Installation
 
-Add a new entry to your quick bar with this as the link:
+1. In the game, open the **quick bar** settings and add an entry.
+2. Fill in the fields:
+   - **Name:** `Scavenge Commander`, or any name you like.
+   - **Target URL:**
+     ```
+     javascript:$.getScript('https://cdn.jsdelivr.net/gh/desdiogo/scavenge-commander@main/script.js');
+     ```
+   - **Image:** can be left empty.
+   - **Open in new tab/window:** leave it **unchecked**.
+3. Save.
 
-```
-javascript:$.getScript('https://cdn.jsdelivr.net/gh/desdiogo/scavenge-commander@main/script.js');
-```
+**Pinned version (no cache):** `@main` can stay cached for up to 12 hours. To always load an exact version, replace `@main` with a commit hash (`@d332b81...`) or a version tag (`@v1.0.0`). Those links never change content.
 
-## Usage
+**Game warning:** when you add the entry, Tribal Wars shows a standard warning. It reminds you that a script has access to your account and that external scripts can change without you noticing. Only use scripts from authors you trust. With the link pinned to a commit or a tag, the code you run never changes.
+
+**Game rules:** on normal worlds, only use scripts approved in the Script Library. Before approval, test on the beta server only.
+
+## Quick start
 
 1. Click the quick bar entry. If you are not on the mass scavenging screen, the script takes you there. Click it again to open the panel.
-2. Pick a time preset (or type a custom time) and a troop profile.
-3. Adjust the reserve, unit priority and the scavenging options you want to use.
-4. Click **Calculate**. The plan, summary and preview appear. Nothing has been sent yet.
-5. Click each **Send batch** button (up to 50 squads per batch) to send it.
+2. Pick the time: **Short cycle (2h)**, **Medium cycle (4h)**, **Sleep (8h)** or a custom time.
+3. Pick the troops, for example with the **Attack**, **Defense** or **All** buttons, and adjust the reserve.
+4. Click **Calculate**. The summary, the send buttons and the preview appear. Nothing has been sent yet.
+5. Click each **Send batch** button to send it.
 
-## Fair-play guarantees
+Settings are saved in your browser and come back the next time you open the panel.
+
+## The panel, part by part
+
+### Summary bar
+
+At the top of the panel, refreshed on every **Calculate**. It shows:
+
+| Item | Meaning |
+|---|---|
+| Wood / Clay / Iron | Estimated total the round will bring, split evenly between the three resources. |
+| Last return | Server time when the last scavenge of the plan returns. |
+| Villages | How many villages send at least one squad. |
+| Squads | Total squads (one per village and option). |
+| Batches | How many send buttons are created (up to 50 squads per batch). |
+
+### Scavenging time
+
+Sets the **maximum duration** of each scavenge. No scavenge in the plan lasts longer than this.
+
+| Button | Time | When to use it |
+|---|---|---|
+| Short cycle | 2h | You'll be online and want to scavenge several times. |
+| Medium cycle | 4h | General use during the day. |
+| Sleep | 8h | To keep scavenging while you are away or asleep. |
+| Custom | `hh:mm` | Any time, e.g. `03:30`. Minutes from 00 to 59. |
+
+The button for the time in use is highlighted. Typing a time in the custom field works the same as clicking a button.
+
+**Short or long time?** Short runs bring **more resources per hour**, but you have to send more often. Long runs bring less per hour, but cover the time you are not playing.
+
+### Troops and global reserve
+
+The table lists every unit that can scavenge on the current world.
+
+- **Use:** tick the units that may be sent. Unticked units always stay home.
+- **Reserve (all villages):** how many of that unit stay home **in every village**. Example: with a reserve of 500 spear fighters, a village with 2,000 spear fighters can send at most 1,500.
+
+The profile buttons tick units in one go:
+
+| Profile | Units | Purpose |
+|---|---|---|
+| **Attack** | Axeman, Light cavalry, Mounted archer | Uses offensive troops only and keeps the defense home. |
+| **Defense** | Spear fighter, Swordsman, Archer | Uses defensive troops only and keeps the offense ready. |
+| **All** | Every unit that scavenges, except the paladin | Brings the most resources. |
+
+These buttons only tick the boxes. The reserve doesn't change and nothing is sent.
+
+- **Never send the paladin:** ticked by default. With this option on, the paladin never leaves, even if its "Use" box is ticked.
+- **Noblemen** are never sent. There is no option to change that.
+- Militia, scouts, rams and catapults don't scavenge, so they are not listed.
+
+### Scavenging options
+
+These are the game's 4 scavenging levels, the same as on the mass scavenging screen (on English servers: Lackadaisical Looters, Humble Haulers, Clever Collectors, Great Gatherers).
+
+| Option | Loot factor | Difference |
+|---|---|---|
+| 1 | 10% of carry | Accepts the most troops for the same time, but brings the least per troop. |
+| 2 | 25% of carry | |
+| 3 | 50% of carry | |
+| 4 | 75% of carry | Brings the most per troop, but accepts less carry for the same time. |
+
+The factors shown are the game's defaults. The script uses whatever values the page provides.
+
+- Tick the options the script may use. Unticking one means the script never sends troops to it.
+- Even when ticked, an option is skipped in a village when it is **locked** (not unlocked yet) or **running** (a scavenge is already out).
+- This is checked village by village. A village with all 4 options unlocked gets up to 4 squads, and one with only 2 unlocked gets up to 2.
+
+### Priority (when there are spare troops)
+
+For the chosen time, each option only accepts a maximum carry. When a village has **more troops than that carry**, the priority decides which troops go and which stay home.
+
+| Mode | How it picks | Advantage | When to use it |
+|---|---|---|---|
+| **Highest carry first** | Starts with the units that carry the most (light cavalry 80, mounted archer and heavy cavalry 50, spear fighter 25...). | Sends **fewer units** for the same carry, so more troops stay home. | Default. Good for keeping as many troops available as possible. |
+| **Cheapest to replace first** | Starts with the units with the lowest cost (wood + clay + iron) per point of carry. Spear fighters are usually the cheapest. | Risks the cheaper troops. The expensive ones stay home. | When you want to protect expensive troops such as cavalry. |
+| **Proportional** | Sends the **same fraction** of every ticked unit (e.g. 40% of each) and fills the leftover space with the highest-carry units. | The troops at home stay balanced. | When you want every village to keep a bit of everything. |
+
+**Example:** an option accepts 4,000 carry and the village has 1,000 spear fighters (25,000 carry) and 100 light cavalry (8,000).
+- *Highest carry first:* sends 50 light cavalry (4,000). 50 light cavalry and all 1,000 spear fighters stay home.
+- *Cheapest to replace first:* sends 160 spear fighters (4,000). 840 spear fighters and all 100 light cavalry stay home.
+- *Proportional:* sends about 12% of each: 121 spear fighters and 12 light cavalry (3,985). The space left over is too small for one more unit.
+
+When troops **run short**, every available troop goes anyway, and the priority makes little difference.
+
+### Per-village reserve
+
+Keeps a **different** amount at home in specific villages. Write one village per line, with the coordinate followed by the units:
+
+```
+500|500 spear=1000 sword=200
+501|498 light=300
+# lines starting with # are ignored
+```
+
+- For the units on the line, this reserve **replaces** the global reserve. Units not on the line keep the global reserve.
+  - Example: with a global reserve of 500 spear and 500 sword and the line `500|500 spear=1000`, village 500|500 keeps 1,000 spear and 500 sword.
+- Accepts `=` or `:` (`spear:1000`) and separates units with spaces, commas or semicolons. Upper or lower case doesn't matter.
+- A line with an error is ignored, and the panel shows its line number.
+- If the script can't find a village's coordinate, the per-village reserve doesn't apply to it. A warning then shows how many villages are affected.
+
+Unit codes:
+
+| Code | Unit | Default carry |
+|---|---|---|
+| `spear` | Spear fighter | 25 |
+| `sword` | Swordsman | 15 |
+| `axe` | Axeman | 10 |
+| `archer` | Archer | 10 |
+| `light` | Light cavalry | 80 |
+| `marcher` | Mounted archer | 50 |
+| `heavy` | Heavy cavalry | 50 |
+| `knight` | Paladin | 100 |
+
+### Saved profiles
+
+Store **all sending settings** under a name: time, ticked units, global reserve, per-village reserve, paladin option, scavenging options and priority.
+
+- **Save:** type a name and click. An existing name is overwritten.
+- **Load:** pick the profile in the list and click. The settings are filled into the panel.
+- **Delete:** removes the selected profile.
+
+Profiles only fill in settings. To send, you still click **Calculate** and then the batches. Language and sound are not part of profiles.
+
+**Troop profiles vs. saved profiles:** the Attack/Defense/All buttons only tick units. A saved profile stores everything, e.g. "Night", with 8h, a bigger reserve and defensive troops only.
+
+### Upcoming returns and alerts
+
+- **Next return:** village and option of the next scavenge to return, with a countdown and the time.
+- **List:** the next 10 scavenges to return.
+- When it opens, the panel only knows the scavenges on the page you are viewing. After **Calculate**, it knows those of every page, and squads sent from the panel are added too.
+- **Sound when a scavenge returns:** plays a beep when a scavenge returns. **Test sound** plays it right away. The sound is generated by the browser, with no external files.
+- **Tab title notice:** when a scavenge returns, the tab title gets `(!) Scavenge returned`. It goes back to normal when you click the panel or **OK** on the notice.
+- Alerts **only inform**. They never send, click or reload anything.
+- The tab must stay open for the alerts to work.
+
+### Calculate, batches and preview
+
+- **Calculate** reads every village page again and builds the plan. **It sends nothing.**
+- After calculating, the **Send batch N (X squads)** buttons appear, each with up to 50 squads. One click sends one batch.
+- Each button shows its state: *sending...*, *sent*, *sent with N failure(s)*, *failed* or *blocked*.
+- While a batch is being sent, the other buttons are locked.
+- If a batch fails, the following ones are **blocked**. Click **Calculate** again to build a new plan from fresh data.
+- If you change **any setting** after calculating, the buttons disappear until you calculate again. That way an old plan is never sent.
+- It also shows how many villages were skipped and why: no available troops, no rally point, or no free option.
+- **Show preview** opens a table with, per village: the troops for each option, total carry, estimated loot and return time. Locked and running options are marked.
+
+## How the calculation works
+
+For each village:
+
+1. **Available troops** = troops at home − reserve (the per-village reserve replaces the global one for the units it names). Only ticked units count. The paladin only counts if "Never send the paladin" is off, and the nobleman never does.
+2. **Possible options:** unlocked, free and ticked.
+3. **Maximum carry of each option** for the chosen time, using the game's formula and the values from the page itself. World speed is never hard-coded, so it works on any world.
+   ```
+   duration = ((carry² × 100 × loot_factor²) ^ exponent + initial_seconds) × duration_factor
+   ```
+4. **Filling:** options are filled from the one that brings the most to the one that brings the least (4 → 3 → 2 → 1). Each gets troops up to its maximum carry, in the chosen priority order. When troops run short, the best options are filled first.
+5. **Always rounded down:** no scavenge exceeds the time.
+6. **Unit carry:** comes from the game and is multiplied by the **village carry factor** (`unit_carry_factor`), which changes with paladin skills, for example.
+7. **Estimated loot** = carry × the option's loot factor, split evenly between wood, clay and iron. It is an estimate.
+
+## Differences from Mass Scavenging
+
+| | Mass Scavenging v2.0 | Scavenge Commander |
+|---|---|---|
+| Time | Two times, one for offense and one for defense, picked by the troop type each village has most of. | One time for every village, with ready buttons (2h/4h/8h) and a custom time. |
+| Troop selection | A box per unit. | A box per unit plus 1-click profiles (Attack, Defense, All). |
+| Reserve | One global reserve per unit. | Global reserve plus a **per-village reserve** (by coordinate). |
+| Paladin | Can be ticked like any unit. | **Never send** option, on by default. Noblemen never. |
+| Spare troops | Fixed send order chosen by the user. | **3 priority modes:** highest carry, cheapest to replace, proportional. |
+| Too few troops | By default spreads troops across the options, with an option to prioritise the best ones. | Always fills the best options first (4 → 1). |
+| Unit carry | Default values × village carry factor. | Read from the game when possible × village carry factor. |
+| Loot factor | Hard-coded. | Read from the page, with the defaults as fallback. |
+| Carry limit when sending | None (very high `carry_max`). | The squad's exact carry, an extra guarantee that the time is never exceeded. |
+| Premium | Option to send with Premium Points. | Never uses Premium. |
+| Summary before sending | — | Bar with estimated resources, last return, villages, squads and batches. |
+| Preview | Shows the squads of a batch. | Collapsible table with troops, carry, loot and return per village. |
+| Timer and alerts | — | Upcoming returns, countdown, sound and tab title notice. |
+| Saved profiles | Saves one configuration. | Several named profiles (save, load, delete). |
+| Languages | Several UI languages. | Portuguese (Brazil) and English, auto-detected with a selector. |
+
+## Fair play
 
 - Every send needs a click from you. No timer, loop or event sends, clicks or reloads anything.
-- Requests to the game are spaced at least 200 ms apart (≤ 5 per second).
-- No external libraries or files. It only uses the jQuery already loaded by the game.
-- Settings are stored only in your browser (`localStorage`).
+- Requests to the game, both page reads and sends, are at least **200 ms** apart (at most 5 per second).
+- No external libraries or files. It only uses the jQuery the game already loads.
+- Settings are stored only in your browser (`localStorage`, key `scavengeCommander_v1`).
 
 ## Languages
 
@@ -49,7 +267,27 @@ javascript:$.getScript('https://cdn.jsdelivr.net/gh/desdiogo/scavenge-commander@
 | Português (Brasil) | `pt-BR` |
 | English | `en` |
 
-Want another language? Translations are a single dictionary in `script.js`. See `CLAUDE.md`, section 8.
+The language is picked like this:
+1. your choice in the panel's **Language** selector, if you made one;
+2. otherwise, Portuguese if the server is the Brazilian one;
+3. otherwise, your browser language (useful on the beta world ZZ1, whose game is in English);
+4. otherwise, English.
+
+Scavenging option names come from the game, so they appear in the server's language.
+
+Want another language? Translations are a single dictionary inside `script.js`. See section 8 of [`CLAUDE.md`](CLAUDE.md).
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| Options show as "Option 1, 2, 3, 4" and/or "Could not read the data" appears | The script could not read the page data. Run `ScavengeCommander.debug()` in the Console (F12) and open an issue with the result. It only shows field names and counts, not your account data. |
+| "The game is asking for the bot check" | Solve the check in the game and click **Calculate** again. |
+| "No squad can be sent with these settings" | Check that units are ticked, the reserve isn't too high, options are ticked and unlocked, and the time isn't too short. |
+| The send buttons disappeared | A setting changed after calculating. Click **Calculate** again. |
+| "Unknown coordinates..." | The script couldn't find the coordinates of some villages, so the per-village reserve doesn't apply to them. The global reserve still does. |
+| The old link keeps loading the previous version | `@main` is cached. Use the link with the commit hash or the version tag. |
+| No sound | Click the panel once (browsers require a click before playing sound) and use **Test sound**. |
 
 ## Development
 

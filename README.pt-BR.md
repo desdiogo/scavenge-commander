@@ -2,45 +2,263 @@
 
 *[Read in English](README.md)*
 
-Planejador de coleta em massa para o **Tribal Wars**. Ele calcula a melhor forma de dividir suas tropas entre as opções de coleta, no tempo que você escolher, e mostra o plano completo. **Depois você envia cada lote com um clique.** Nada é enviado sozinho.
+Planejador de coleta em massa para o **Tribal Wars**. Você escolhe por quanto tempo quer coletar e quais tropas usar. O script calcula como dividir as tropas de todas as aldeias entre as opções de coleta e mostra o plano completo. **Depois você envia cada lote com um clique.** Nada é enviado sozinho.
 
 > Inspirado no *Mass Scavenging* de Sophie "Shinko to Kuma". Escrito do zero.
 
-## Funções
+## Sumário
 
-- **Predefinições com 1 clique**: Ciclo curto (2h), Ciclo médio (4h), Dormir (8h) ou um tempo personalizado (`hh:mm`).
-- **Perfis de tropas**: Ataque (bárbaros, cavalaria leve, arqueiros a cavalo), Defesa (lanceiros, espadachins, arqueiros), Todos (todas, menos o paladino). Salve seus próprios perfis com um nome, e carregue ou exclua quando quiser.
-- **Reserva de segurança**: deixe um mínimo de cada unidade em casa em todas as aldeias, e crie regras por aldeia pela coordenada (`500|500 spear=1000 sword=200`). Opção para nunca enviar o paladino. Nobres nunca são enviados.
-- **Prioridade de unidades** quando sobram tropas: maior carga primeiro, mais barato de repor primeiro ou proporcional.
-- **Cronômetro e alertas**: contagem regressiva até a próxima coleta voltar, lista dos próximos retornos, som opcional (com botão de testar) e aviso no título da aba. Os alertas só avisam e nunca fazem nada no jogo.
-- **Barra de resumo**: estimativa de madeira, argila e ferro da rodada, horário de retorno da última coleta, e número de aldeias, envios e lotes.
-- **Tabela de prévia** (recolhível): tropas por opção, carga, saque e horário de retorno de cada aldeia.
-- Funciona com várias páginas de aldeias e com grupos.
-- Lê a velocidade do mundo, os valores da coleta e a carga das unidades do próprio jogo. Por isso funciona em qualquer mundo, inclusive nos que têm habilidades de paladino.
-- Interface em **português do Brasil** e **inglês**, com detecção automática e troca no painel.
+- [O que o script faz e o que não faz](#o-que-o-script-faz-e-o-que-não-faz)
+- [Instalação](#instalação)
+- [Uso rápido](#uso-rápido)
+- [O painel, parte por parte](#o-painel-parte-por-parte)
+  - [Barra de resumo](#barra-de-resumo)
+  - [Tempo da coleta](#tempo-da-coleta)
+  - [Tropas e reserva geral](#tropas-e-reserva-geral)
+  - [Opções de coleta](#opções-de-coleta)
+  - [Prioridade (quando sobram tropas)](#prioridade-quando-sobram-tropas)
+  - [Reserva por aldeia](#reserva-por-aldeia)
+  - [Perfis salvos](#perfis-salvos)
+  - [Próximos retornos e alertas](#próximos-retornos-e-alertas)
+  - [Calcular, lotes e prévia](#calcular-lotes-e-prévia)
+- [Como o cálculo funciona](#como-o-cálculo-funciona)
+- [Diferenças em relação ao Mass Scavenging](#diferenças-em-relação-ao-mass-scavenging)
+- [Jogo limpo](#jogo-limpo)
+- [Idiomas](#idiomas)
+- [Problemas comuns](#problemas-comuns)
+- [Desenvolvimento](#desenvolvimento)
+- [Créditos](#créditos)
+
+## O que o script faz e o que não faz
+
+**Faz:**
+- Lê as tropas em casa e as opções de coleta de **todas as aldeias**, inclusive quando elas ocupam várias páginas, e respeita o grupo selecionado.
+- Calcula quantas tropas mandar em cada opção para que nenhuma coleta passe do tempo escolhido.
+- Mostra um resumo e uma prévia, e gera um botão para cada lote de até 50 envios.
+- Avisa quando uma coleta volta, com contagem regressiva, som e aviso no título da aba.
+
+**Não faz:**
+- Não envia nada sozinho. Cada lote precisa de um clique seu.
+- Não clica, não recarrega a página e não repete ações por conta própria.
+- Não usa Pontos Premium na coleta.
+- Não envia nobres, em nenhuma situação.
 
 ## Instalação
 
-Crie um novo item na barra de acesso rápido com este link:
+1. No jogo, abra a configuração da **barra de acesso rápido** e adicione um item.
+2. Preencha os campos:
+   - **Nome:** `Scavenge Commander`, ou o nome que você quiser.
+   - **URL alvo:**
+     ```
+     javascript:$.getScript('https://cdn.jsdelivr.net/gh/desdiogo/scavenge-commander@main/script.js');
+     ```
+   - **Imagem:** pode deixar vazio.
+   - **Abrir em nova aba/janela:** deixe **desmarcado**.
+3. Salve.
 
-```
-javascript:$.getScript('https://cdn.jsdelivr.net/gh/desdiogo/scavenge-commander@main/script.js');
-```
+**Versão fixa (sem cache):** o `@main` pode ficar em cache por até 12 horas. Para usar sempre uma versão exata, troque `@main` pelo hash de um commit (`@d332b81...`) ou por uma tag de versão (`@v1.0.0`). Esses links nunca mudam de conteúdo.
 
-## Como usar
+**Aviso do jogo:** ao adicionar o item, o Tribal Wars mostra um aviso padrão. Ele lembra que um script tem acesso à sua conta e que scripts externos podem mudar sem você saber. Só use scripts de autores em quem você confia. Com o link fixado num commit ou numa tag, o código que você usa nunca muda.
+
+**Regras do jogo:** nos mundos normais, use apenas scripts aprovados na Biblioteca de Scripts. Antes da aprovação, teste só no servidor beta.
+
+## Uso rápido
 
 1. Clique no item da barra de acesso rápido. Se você não estiver na tela de coleta em massa, o script leva você até ela. Clique de novo para abrir o painel.
-2. Escolha um tempo (ou digite um personalizado) e um perfil de tropas.
-3. Ajuste a reserva, a prioridade de unidades e as opções de coleta que quer usar.
-4. Clique em **Calcular**. Aparecem o plano, o resumo e a prévia. Nada foi enviado ainda.
-5. Clique em cada botão **Enviar lote** (até 50 envios por lote) para enviar.
+2. Escolha o tempo: **Ciclo curto (2h)**, **Ciclo médio (4h)**, **Dormir (8h)** ou um tempo personalizado.
+3. Escolha as tropas, por exemplo com os botões **Ataque**, **Defesa** ou **Todos**, e ajuste a reserva.
+4. Clique em **Calcular**. Aparecem o resumo, os botões de envio e a prévia. Nada foi enviado ainda.
+5. Clique em cada botão **Enviar lote** para enviar.
+
+As configurações ficam salvas no seu navegador e voltam na próxima vez que você abrir o painel.
+
+## O painel, parte por parte
+
+### Barra de resumo
+
+Fica no topo do painel e é atualizada a cada **Calcular**. Mostra:
+
+| Item | O que significa |
+|---|---|
+| Madeira / Argila / Ferro | Estimativa do total que a rodada vai trazer, dividido igualmente entre os três recursos. |
+| Última volta | Horário (do servidor) em que a última coleta do plano vai voltar. |
+| Aldeias | Quantas aldeias vão enviar pelo menos uma coleta. |
+| Envios | Total de coletas (uma por aldeia e opção). |
+| Lotes | Quantos botões de envio serão gerados (até 50 envios por lote). |
+
+### Tempo da coleta
+
+Define a **duração máxima** de cada coleta. Nenhuma coleta do plano passa desse tempo.
+
+| Botão | Tempo | Quando usar |
+|---|---|---|
+| Ciclo curto | 2h | Você vai estar online e quer coletar várias vezes. |
+| Ciclo médio | 4h | Uso geral durante o dia. |
+| Dormir | 8h | Para deixar coletando enquanto você está fora ou dormindo. |
+| Personalizado | `hh:mm` | Qualquer tempo, por exemplo `03:30`. Minutos de 00 a 59. |
+
+O botão do tempo em uso fica destacado. Digitar um tempo no campo personalizado tem o mesmo efeito de clicar num botão.
+
+**Tempo curto ou longo?** Coletas curtas rendem **mais recursos por hora**, mas exigem que você envie mais vezes. Coletas longas rendem menos por hora, mas cobrem o tempo em que você não está jogando.
+
+### Tropas e reserva geral
+
+A tabela lista todas as unidades que podem coletar no mundo atual.
+
+- **Usar:** marque as unidades que podem ser enviadas. As desmarcadas ficam sempre em casa.
+- **Reserva (todas as aldeias):** quantidade dessa unidade que fica em casa **em toda aldeia**. Exemplo: com reserva de 500 lanceiros, uma aldeia com 2.000 lanceiros pode enviar no máximo 1.500.
+
+Os botões de perfil marcam as unidades de uma vez:
+
+| Perfil | Unidades | Para que serve |
+|---|---|---|
+| **Ataque** | Bárbaro, Cavalaria leve, Arqueiro a cavalo | Usa só tropas de ataque e mantém a defesa em casa. |
+| **Defesa** | Lanceiro, Espadachim, Arqueiro | Usa só tropas de defesa e mantém o ataque pronto. |
+| **Todos** | Todas as unidades que coletam, menos o paladino | Rende o máximo de recursos. |
+
+Esses botões só marcam as caixas. A reserva não muda e nada é enviado.
+
+- **Nunca enviar o paladino:** vem marcado. Com essa opção ligada, o paladino nunca sai, mesmo que a caixa "Usar" dele esteja marcada.
+- **Nobres** nunca são enviados. Não existe opção para mudar isso.
+- Milícia, explorador, aríete e catapulta não coletam, por isso nem aparecem na tabela.
+
+### Opções de coleta
+
+São os 4 níveis de coleta do jogo, os mesmos da tela de coleta em massa (no servidor em inglês: Lackadaisical Looters, Humble Haulers, Clever Collectors, Great Gatherers).
+
+| Opção | Fator de saque | Diferença |
+|---|---|---|
+| 1 | 10% da carga | A que mais aceita tropas para o mesmo tempo, mas é a que rende menos por tropa. |
+| 2 | 25% da carga | |
+| 3 | 50% da carga | |
+| 4 | 75% da carga | Rende mais por tropa, mas aceita menos carga no mesmo tempo. |
+
+Os fatores mostrados são os padrão do jogo. O script usa os valores que a página informar.
+
+- Marque as opções que o script pode usar. Desmarcar uma faz o script nunca enviar tropas para ela.
+- Mesmo marcadas, são ignoradas em cada aldeia as opções **bloqueadas** (ainda não liberadas) e as **em andamento** (já têm coleta rodando).
+- A conferência é feita aldeia por aldeia. Uma aldeia com as 4 opções liberadas recebe até 4 envios, e outra com só 2 liberadas recebe até 2.
+
+### Prioridade (quando sobram tropas)
+
+Para o tempo escolhido, cada opção só aceita uma carga máxima. Quando a aldeia tem **mais tropas do que essa carga**, a prioridade decide quais tropas vão e quais ficam em casa.
+
+| Modo | Como escolhe | Vantagem | Quando usar |
+|---|---|---|---|
+| **Maior carga primeiro** | Começa pelas unidades que carregam mais (cavalaria leve 80, arqueiro a cavalo e cavalaria pesada 50, lanceiro 25...). | Envia **menos unidades** para a mesma carga, então sobram mais tropas em casa. | Padrão. Bom para manter o máximo de tropas disponíveis. |
+| **Mais barato de repor primeiro** | Começa pelas unidades com menor custo (madeira + argila + ferro) por ponto de carga. O lanceiro costuma ser o mais barato. | Arrisca as tropas que custam menos. As caras ficam em casa. | Quando você quer proteger as tropas caras, como a cavalaria. |
+| **Proporcional** | Envia a **mesma fração** de cada unidade marcada (por exemplo, 40% de cada) e usa o espaço que sobrar com as de maior carga. | A composição em casa continua equilibrada. | Quando você quer que cada aldeia continue com um pouco de tudo. |
+
+**Exemplo:** uma opção aceita 4.000 de carga e a aldeia tem 1.000 lanceiros (25.000 de carga) e 100 cavalarias leves (8.000).
+- *Maior carga primeiro:* envia 50 cavalarias leves (4.000). Ficam em casa 50 cavalarias e todos os 1.000 lanceiros.
+- *Mais barato de repor primeiro:* envia 160 lanceiros (4.000). Ficam em casa 840 lanceiros e todas as 100 cavalarias.
+- *Proporcional:* envia cerca de 12% de cada: 121 lanceiros e 12 cavalarias (3.985). O espaço que sobra é pequeno demais para mais uma unidade.
+
+Quando **faltam** tropas, todas as tropas disponíveis vão de qualquer jeito, e a prioridade quase não faz diferença.
+
+### Reserva por aldeia
+
+Serve para deixar em casa uma quantidade **diferente** em aldeias específicas. Escreva uma aldeia por linha, com a coordenada seguida das unidades:
+
+```
+500|500 spear=1000 sword=200
+501|498 light=300
+# linhas que começam com # são ignoradas
+```
+
+- Para as unidades que você colocar na linha, essa reserva **substitui** a reserva geral. As unidades que você não colocar continuam com a reserva geral.
+  - Exemplo: com reserva geral de 500 lanceiros e 500 espadachins e a linha `500|500 spear=1000`, a aldeia 500|500 guarda 1.000 lanceiros e 500 espadachins.
+- Aceita `=` ou `:` (`spear:1000`) e separa unidades por espaço, vírgula ou ponto e vírgula. Maiúsculas e minúsculas tanto faz.
+- Uma linha com erro é ignorada, e o painel mostra o número dela.
+- Se o script não conseguir descobrir a coordenada de uma aldeia, a reserva por aldeia não vale para ela. Nesse caso aparece um aviso com o número de aldeias afetadas.
+
+Códigos das unidades:
+
+| Código | Unidade | Carga padrão |
+|---|---|---|
+| `spear` | Lanceiro | 25 |
+| `sword` | Espadachim | 15 |
+| `axe` | Bárbaro | 10 |
+| `archer` | Arqueiro | 10 |
+| `light` | Cavalaria leve | 80 |
+| `marcher` | Arqueiro a cavalo | 50 |
+| `heavy` | Cavalaria pesada | 50 |
+| `knight` | Paladino | 100 |
+
+### Perfis salvos
+
+Guardam **todas as configurações de envio** com um nome: tempo, unidades marcadas, reserva geral, reserva por aldeia, opção do paladino, opções de coleta e prioridade.
+
+- **Salvar:** digite um nome e clique. Um nome que já existe é substituído.
+- **Carregar:** escolha o perfil na lista e clique. As configurações são preenchidas no painel.
+- **Excluir:** remove o perfil escolhido.
+
+Os perfis só preenchem as configurações. Para enviar, você ainda precisa clicar em **Calcular** e depois nos lotes. O idioma e o som não fazem parte dos perfis.
+
+**Perfis de tropas × perfis salvos:** os botões Ataque/Defesa/Todos só marcam unidades. Um perfil salvo guarda tudo, por exemplo "Noite", com 8h, reserva maior e só tropas de defesa.
+
+### Próximos retornos e alertas
+
+- **Próxima volta:** aldeia e opção da próxima coleta a voltar, com contagem regressiva e horário.
+- **Lista:** as próximas 10 coletas a voltar.
+- Ao abrir, o painel só conhece as coletas da página que está na tela. Depois do **Calcular**, passa a conhecer as de todas as páginas, e os envios feitos pelo painel também entram na lista.
+- **Som ao voltar uma coleta:** toca um bipe quando uma coleta volta. **Testar som** toca o bipe na hora. O som é gerado pelo navegador, sem arquivos externos.
+- **Aviso no título da aba:** quando uma coleta volta, o título da aba ganha `(!) Coleta voltou`. O título volta ao normal quando você clica no painel ou em **OK** no aviso.
+- Os alertas **só avisam**. Não enviam, não clicam e não recarregam nada.
+- A aba precisa estar aberta para os alertas funcionarem.
+
+### Calcular, lotes e prévia
+
+- **Calcular** lê de novo todas as páginas de aldeias e monta o plano. **Não envia nada.**
+- Depois do cálculo aparecem os botões **Enviar lote N (X envios)**, cada um com até 50 envios. Um clique envia um lote.
+- O estado aparece ao lado de cada botão: *enviando...*, *enviado*, *enviado com N falha(s)*, *falhou* ou *bloqueado*.
+- Enquanto um lote está sendo enviado, os outros botões ficam travados.
+- Se um lote falhar, os seguintes são **bloqueados**. Clique em **Calcular** de novo para gerar um plano novo com os dados atualizados.
+- Se você mudar **qualquer configuração** depois de calcular, os botões somem até você calcular de novo. Assim nunca é enviado um plano antigo.
+- Também aparecem a quantidade de aldeias ignoradas e o motivo: sem tropas disponíveis, sem praça de reunião ou sem opção livre.
+- **Mostrar prévia** abre uma tabela com, por aldeia: as tropas de cada opção, a carga total, o saque estimado e o horário de retorno. As opções bloqueadas e em andamento aparecem marcadas.
+
+## Como o cálculo funciona
+
+Para cada aldeia:
+
+1. **Tropas disponíveis** = tropas em casa − reserva (a reserva por aldeia substitui a geral nas unidades que ela citar). Só entram as unidades marcadas. O paladino só entra se a opção "Nunca enviar o paladino" estiver desligada, e o nobre nunca entra.
+2. **Opções possíveis:** as liberadas, livres e marcadas.
+3. **Carga máxima de cada opção** para o tempo escolhido, pela fórmula do jogo, usando os valores da própria página. A velocidade do mundo nunca fica fixa no código, então o script funciona em qualquer mundo.
+   ```
+   duração = ((carga² × 100 × fator_saque²) ^ expoente + segundos_iniciais) × fator_duração
+   ```
+4. **Preenchimento:** as opções são preenchidas da que rende mais para a que rende menos (4 → 3 → 2 → 1). Cada uma recebe tropas até a carga máxima, na ordem da prioridade escolhida. Quando faltam tropas, as opções que rendem mais ficam cheias primeiro.
+5. **Arredondamento sempre para baixo:** nenhuma coleta passa do tempo.
+6. **Carga das unidades:** vem do jogo e é multiplicada pelo **fator de carga da aldeia** (`unit_carry_factor`), que muda com as habilidades dos paladinos, por exemplo.
+7. **Saque estimado** = carga × fator de saque da opção, dividido igualmente entre madeira, argila e ferro. É uma estimativa.
+
+## Diferenças em relação ao Mass Scavenging
+
+| | Mass Scavenging v2.0 | Scavenge Commander |
+|---|---|---|
+| Tempo | Dois tempos, um para ataque e outro para defesa, escolhido pelo tipo de tropa que a aldeia mais tem. | Um tempo para todas as aldeias, com botões prontos (2h/4h/8h) e tempo personalizado. |
+| Seleção de tropas | Caixas por unidade. | Caixas por unidade e perfis de 1 clique (Ataque, Defesa, Todos). |
+| Reserva | Uma reserva geral por unidade. | Reserva geral e **reserva por aldeia** (por coordenada). |
+| Paladino | Pode ser marcado como qualquer unidade. | Opção para **nunca enviar**, ligada por padrão. Nobres nunca. |
+| Quando sobram tropas | Ordem de envio fixa, escolhida pelo usuário. | **3 modos de prioridade:** maior carga, mais barato de repor, proporcional. |
+| Quando faltam tropas | Por padrão espalha as tropas entre as opções. Há uma opção para priorizar as que rendem mais. | Sempre enche primeiro as opções que rendem mais (4 → 1). |
+| Carga das unidades | Valores padrão × fator de carga da aldeia. | Lê do jogo quando possível × fator de carga da aldeia. |
+| Fator de saque | Fixo no código. | Lido da página, com os valores padrão como reserva. |
+| Limite de carga no envio | Sem limite (`carry_max` muito alto). | A carga exata do envio, uma garantia extra de não passar do tempo. |
+| Premium | Tem opção para enviar com Pontos Premium. | Nunca usa Premium. |
+| Resumo antes de enviar | — | Barra com recursos estimados, última volta, aldeias, envios e lotes. |
+| Prévia | Mostra os envios de um lote. | Tabela recolhível com tropas, carga, saque e retorno de cada aldeia. |
+| Cronômetro e alertas | — | Próximos retornos, contagem regressiva, som e aviso no título da aba. |
+| Perfis salvos | Salva uma configuração. | Vários perfis com nome (salvar, carregar, excluir). |
+| Idiomas | Vários idiomas na interface. | Português (Brasil) e inglês, com detecção automática e seletor. |
 
 ## Jogo limpo
 
 - Cada envio precisa de um clique seu. Nenhum timer, loop ou evento envia, clica ou recarrega nada.
-- As requisições ao jogo têm pelo menos 200 ms de intervalo (no máximo 5 por segundo).
+- As requisições ao jogo, tanto leitura de páginas quanto envios, têm pelo menos **200 ms** de intervalo (no máximo 5 por segundo).
 - Sem bibliotecas ou arquivos externos. Usa só o jQuery que o jogo já carrega.
-- As configurações ficam salvas apenas no seu navegador (`localStorage`).
+- As configurações ficam salvas só no seu navegador (`localStorage`, chave `scavengeCommander_v1`).
 
 ## Idiomas
 
@@ -49,7 +267,27 @@ javascript:$.getScript('https://cdn.jsdelivr.net/gh/desdiogo/scavenge-commander@
 | Português (Brasil) | `pt-BR` |
 | English | `en` |
 
-Quer outro idioma? As traduções ficam num único dicionário dentro do `script.js`. Veja a seção 8 do `CLAUDE.md`.
+O idioma é escolhido assim:
+1. o que você escolheu no seletor **Idioma** do painel, se já escolheu;
+2. senão, português, se o servidor for o brasileiro;
+3. senão, o idioma do seu navegador (útil no mundo beta ZZ1, que usa o jogo em inglês);
+4. senão, inglês.
+
+Os nomes das opções de coleta vêm do jogo, então aparecem no idioma do servidor.
+
+Quer outro idioma? As traduções ficam num único dicionário dentro do `script.js`. Veja a seção 8 do [`CLAUDE.md`](CLAUDE.md).
+
+## Problemas comuns
+
+| Sintoma | O que fazer |
+|---|---|
+| As opções aparecem como "Opção 1, 2, 3, 4" e/ou aparece "Não foi possível ler os dados" | O script não conseguiu ler os dados da página. Rode `ScavengeCommander.debug()` no Console (F12) e abra uma issue com o resultado. Ele mostra só nomes de campos e quantidades, sem os dados da sua conta. |
+| "O jogo pediu a verificação contra bots" | Resolva a verificação no jogo e clique em **Calcular** de novo. |
+| "Nenhum envio possível com essas configurações" | Confira se há unidades marcadas, se a reserva não está alta demais, se há opções marcadas e liberadas e se o tempo não é curto demais. |
+| Os botões de envio sumiram | Uma configuração mudou depois do cálculo. Clique em **Calcular** de novo. |
+| "Sem coordenada conhecida..." | O script não achou a coordenada de algumas aldeias, então a reserva por aldeia não vale para elas. A reserva geral continua valendo. |
+| O link antigo continua carregando a versão anterior | O `@main` fica em cache. Use o link com o hash do commit ou com a tag de versão. |
+| O som não toca | Clique uma vez no painel (o navegador exige um clique antes de tocar som) e use **Testar som**. |
 
 ## Desenvolvimento
 
