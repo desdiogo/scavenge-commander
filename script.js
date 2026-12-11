@@ -152,7 +152,7 @@
       allSent: 'Todos os lotes foram enviados.',
       batchStopped: 'Envio interrompido porque um lote falhou. Clique em Calcular de novo.',
       squadsRefused: 'O jogo recusou {n} envio(s).',
-      testBatchSize: 'Modo de teste: até {n} envio(s) por lote. Recarregue a página para voltar a 50.',
+      testBatchSize: 'Modo de teste: até {n} envio(s) por lote. Recarregue a página para voltar a 50.', // test-only
       sendFailed: 'Falha ao enviar o lote. Os outros lotes foram bloqueados: clique em Calcular de novo.',
       recalcNeeded: 'As configurações mudaram. Clique em Calcular de novo para ver o botão de envio.',
       previewTitle: 'Prévia',
@@ -260,7 +260,7 @@
       allSent: 'All batches have been sent.',
       batchStopped: 'Sending stopped because a batch failed. Click Calculate again.',
       squadsRefused: 'The game refused {n} squad(s).',
-      testBatchSize: 'Test mode: up to {n} squad(s) per batch. Reload the page to go back to 50.',
+      testBatchSize: 'Test mode: up to {n} squad(s) per batch. Reload the page to go back to 50.', // test-only
       sendFailed: 'Sending the batch failed. The other batches were blocked: click Calculate again.',
       recalcNeeded: 'Settings changed. Click Calculate again to get the send button.',
       previewTitle: 'Preview',
@@ -1556,9 +1556,11 @@
         const refused = statuses.reduce(function (sum, st) { return sum + (st.failed || 0); }, 0);
 
         html += '<h4>' + esc(t('batchesTitle')) + '</h4>';
+        // test-only: begin
         if (s.batchSize !== BATCH_SIZE) {
           html += '<div class="sc-message sc-message-info">' + esc(t('testBatchSize', { n: s.batchSize })) + '</div>';
         }
+        // test-only: end
 
         // Progress: one square per batch, then "x of y sent".
         html += '<div class="sc-batch-progress">';
@@ -1874,6 +1876,7 @@
       if (index !== -1) App.sendBatch(index);
     },
 
+    // test-only: begin
     /** Console-only test helper: smaller batches. Not saved; reloading the page resets it. */
     setBatchSize: function (n) {
       const size = Math.floor(Number(n));
@@ -1887,6 +1890,8 @@
       console.info(LOG_PREFIX, 'Batch size set to ' + size + '. Click Calculate.');
       return size;
     },
+
+    // test-only: end
 
     sendBatch: function (index) {
       const s = App.state;
@@ -2202,7 +2207,8 @@
   }
 
   window.ScavengeCommander = {
-    version: VERSION, destroy: destroy, debug: debugInfo, setBatchSize: App.setBatchSize, Core: Core, Parser: Parser
+    version: VERSION, destroy: destroy, debug: debugInfo, Core: Core, Parser: Parser,
+    setBatchSize: App.setBatchSize // test-only
   };
 
   try {
