@@ -1149,7 +1149,7 @@
           s.unitsCfg = data.unitsCfg;
           Alerts.setReturns(App.collectReturns(data.villages));
         } else {
-          s.message = { type: 'error', text: t('errorData') };
+          s.message = { type: 'error', key: 'errorData' };
         }
       } catch (e) {
         App.handleError(e);
@@ -1320,11 +1320,11 @@
       const m = App.state.message;
       const $box = App.$root.find('.sc-message');
       if (!m) { $box.empty().hide(); return; }
-      $box.attr('class', 'sc-message sc-message-' + m.type).text(m.text).show();
+      $box.attr('class', 'sc-message sc-message-' + m.type).text(t(m.key, m.params)).show();
     },
 
-    setMessage: function (type, text) {
-      App.state.message = text ? { type: type, text: text } : null;
+    setMessage: function (type, key, params) {
+      App.state.message = key ? { type: type, key: key, params: params } : null;
       App.renderMessage();
     },
 
@@ -1554,7 +1554,7 @@
         s.timerFromAllPages = true;
         Alerts.setReturns(App.collectReturns(data.villages));
         App.persist();
-        App.setMessage('success', t('calcDone'));
+        App.setMessage('success', 'calcDone');
       }).catch(function (err) {
         App.handleError(err);
       }).then(function () {
@@ -1657,7 +1657,7 @@
         s.batchStatus.forEach(function (st, i) {
           if (st.state === 'pending') s.batchStatus[i] = { state: 'blocked' };
         });
-        App.setMessage('error', t('sendFailed'));
+        App.setMessage('error', 'sendFailed');
       }).then(function () {
         s.sending = false;
         App.renderBatches();
@@ -1688,12 +1688,12 @@
 
     saveProfile: function () {
       const name = String(App.$root.find('.sc-profile-name').val() || '').trim().slice(0, 40);
-      if (!name) { App.setMessage('error', t('profileNameRequired')); return; }
+      if (!name) { App.setMessage('error', 'profileNameRequired'); return; }
       App.readTimeInput();
       App.state.profiles[name] = JSON.parse(JSON.stringify(App.state.settings));
       App.persist();
       App.render();
-      App.setMessage('success', t('profileSaved', { name: name }));
+      App.setMessage('success', 'profileSaved', { name: name });
     },
 
     loadProfile: function () {
@@ -1704,7 +1704,7 @@
       App.persist();
       App.invalidatePlan();
       App.render();
-      App.setMessage('success', t('profileLoaded', { name: name }));
+      App.setMessage('success', 'profileLoaded', { name: name });
     },
 
     deleteProfile: function () {
@@ -1713,7 +1713,7 @@
       delete App.state.profiles[name];
       App.persist();
       App.render();
-      App.setMessage('success', t('profileDeleted', { name: name }));
+      App.setMessage('success', 'profileDeleted', { name: name });
     },
 
     readTimeInput: function () {
@@ -1724,10 +1724,10 @@
 
     handleError: function (err) {
       if (err instanceof UserError) {
-        App.setMessage('error', t(err.key, err.params));
+        App.setMessage('error', err.key, err.params);
       } else {
         console.error(LOG_PREFIX, err);
-        if (App.$root) App.setMessage('error', t('errorGeneric'));
+        if (App.$root) App.setMessage('error', 'errorGeneric');
       }
       if (window.UI && typeof window.UI.ErrorMessage === 'function' && err instanceof UserError) {
         window.UI.ErrorMessage(t(err.key, err.params));
@@ -1797,7 +1797,7 @@
         App.persist();
       });
       on('click', '.sc-test-sound', function () {
-        if (!Alerts.beep()) App.setMessage('error', t('soundUnsupported'));
+        if (!Alerts.beep()) App.setMessage('error', 'soundUnsupported');
       });
       on('click', '.sc-dismiss', function () {
         App.$root.find('.sc-banner').hide().empty();
