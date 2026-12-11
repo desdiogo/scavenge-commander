@@ -49,6 +49,7 @@
   };
 
   const PRIORITIES = ['carry', 'cheap', 'proportional'];
+  const SPLIT_MODES = ['together', 'loot'];
 
   // Fallback only, when the page does not send loot_factor for an option.
   const DEFAULT_LOOT_FACTORS = { 1: 0.10, 2: 0.25, 3: 0.50, 4: 0.75 };
@@ -96,6 +97,11 @@
       nobleNote: 'Nobres nunca são enviados.',
       optionsTitle: 'Opções de coleta',
       option: 'Opção {n}',
+      splitTitle: 'Divisão entre as opções',
+      splitTogether: 'Todas voltam juntas',
+      splitLoot: 'Maior saque (encher a mais alta primeiro)',
+      splitTogetherHelp: 'Divide as tropas para todas as opções voltarem quase no mesmo horário. Com poucas tropas, tudo volta antes do tempo escolhido; com tropas de sobra, cada opção vai cheia até esse tempo.',
+      splitLootHelp: 'Enche a Extrema, depois a Grande, a Média e a Pequena, cada uma até o tempo escolhido. Traz mais por rodada, mas a rodada demora mais e as opções voltam em horários diferentes.',
       priorityTitle: 'Prioridade (quando sobram tropas)',
       priorityCarry: 'Maior carga primeiro',
       priorityCheap: 'Mais barato de repor primeiro',
@@ -202,6 +208,11 @@
       nobleNote: 'Noblemen are never sent.',
       optionsTitle: 'Scavenging options',
       option: 'Option {n}',
+      splitTitle: 'Split between options',
+      splitTogether: 'All return together',
+      splitLoot: 'Most loot (fill the highest first)',
+      splitTogetherHelp: 'Splits the troops so every option returns at about the same time. With few troops, everything returns before the chosen time; with spare troops, each option is filled up to that time.',
+      splitLootHelp: 'Fills Great, then Clever, Humble and Lackadaisical, each up to the chosen time. Brings more per round, but the round takes longer and the options return at different times.',
       priorityTitle: 'Priority (when there are spare troops)',
       priorityCarry: 'Highest carry first',
       priorityCheap: 'Cheapest to replace first',
@@ -471,6 +482,34 @@
       return { counts: counts, carry: Math.floor(Math.floor(cap) - remaining + 1e-9) };
     },
 
+    /** Exact carry of a set of unit counts (may be fractional with a carry factor). */
+    squadCarry: function (counts, unitData) {
+      let carry = 0;
+      Object.keys(counts).forEach(function (u) { carry += counts[u] * unitData[u].carry; });
+      return carry;
+    },
+
+    /**
+     * Shortest duration (<= maxSeconds) at which the options in `bases`
+     * together can carry `totalCarry`. Options sent with their max carry for
+     * this duration all return at about the same time. Returns maxSeconds when
+     * the troops do not all fit in it.
+     */
+    sharedTime: function (bases, totalCarry, maxSeconds) {
+      const capacityAt = function (seconds) {
+        return bases.reduce(function (sum, b) { return sum + Core.maxCarryForTime(b, seconds); }, 0);
+      };
+      if (totalCarry <= 0 || capacityAt(maxSeconds) <= totalCarry) return maxSeconds;
+      let lo = 0;
+      let hi = maxSeconds;
+      for (let i = 0; i < 60 && hi - lo > 0.5; i++) {
+        const mid = (lo + hi) / 2;
+        if (capacityAt(mid) >= totalCarry) hi = mid;
+        else lo = mid;
+      }
+      return hi;
+    },
+
     /** Unit data with carry multiplied by the village's carry factor (paladin skills etc.). */
     scaleCarry: function (unitData, factor) {
       const f = factor > 0 ? factor : 1;
@@ -484,7 +523,7 @@
 
     /**
      * Plans one village.
-     * ctx: { units, unitData, enabledUnits, globalReserve, reserveRules, neverKnight,
+     * ctx: { units, unitData, enabledUnits, globalReserve, reserveRules, neverKnight, split: 'together'|'loot',
      *        enabledOptions: {id: bool}, optionBases: {id: base}, seconds, priority, now }
      */
     planVillage: function (village, ctx) {
@@ -1443,6 +1482,11 @@
       });
       html += '</td></tr></table>';
 
+      html += '<table class="vis sc-table"><tr><th>' + esc(t('splitTitle')) + '</th></tr><tr><td><select class="sc-split">' +
+        '<option value="together"' + (st.split === 'together' ? ' selected' : '') + '>' + esc(t('splitTogether')) + '</option>' +
+        '<option value="loot"' + (st.split === 'loot' ? ' selected' : '') + '>' + esc(t('splitLoot')) + '</option>' +
+        '</select><div class="sc-muted sc-split-help">' + esc(t(st.split === 'loot' ? 'splitLootHelp' : 'splitTogetherHelp')) + '</div></td></tr></table>';
+
       html += '<table class="vis sc-table"><tr><th>' + esc(t('priorityTitle')) + '</th></tr><tr><td><select class="sc-priority">' +
         '<option value="carry"' + (st.priority === 'carry' ? ' selected' : '') + '>' + esc(t('priorityCarry')) + '</option>' +
         '<option value="cheap"' + (st.priority === 'cheap' ? ' selected' : '') + '>' + esc(t('priorityCheap')) + '</option>' +
@@ -1755,6 +1799,7 @@
           optionBases: data.optionBases,
           seconds: s.settings.seconds,
           priority: s.settings.priority,
+          split: s.settings.split,
           batchSize: s.batchSize,
           now: Clock.now()
         };
@@ -2047,6 +2092,11 @@
       on('change', '.sc-option', function () {
         App.state.settings.options[this.dataset.option] = this.checked;
         App.refreshMinTimeHint();
+        App.settingsChanged();
+      });
+      on('change', '.sc-split', function () {
+        if (SPLIT_MODES.indexOf(this.value) !== -1) App.state.settings.split = this.value;
+        App.setText('.sc-split-help', t(App.state.settings.split === 'loot' ? 'splitLootHelp' : 'splitTogetherHelp'));
         App.settingsChanged();
       });
       on('change', '.sc-priority', function () {
