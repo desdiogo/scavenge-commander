@@ -1445,6 +1445,7 @@
       App.renderBatches();
       App.renderPreview();
       App.renderTimer();
+      App.validateReserveText();
     },
 
     settingsHtml: function () {
