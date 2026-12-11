@@ -29,6 +29,9 @@
   const MIN_REQUEST_GAP_MS = 200; // never more than ~5 requests per second
   const BATCH_SIZE = 50;
   const SEND_COOLDOWN_MS = 1000;
+  // World data (interface.php) is read at most once per this period per world.
+  // Script Library rule: no world data collection more than once per hour.
+  const UNIT_INFO_TTL_MS = 24 * 60 * 60 * 1000;
   const BATCH_STATE_KEYS = {
     pending: 'batchPending', sending: 'batchSending', sent: 'batchSent', failed: 'batchFailed', blocked: 'batchBlocked'
   };
@@ -1263,6 +1266,7 @@
       unitData: null,
       unitsCfg: null,
       interfaceUnits: null,
+      unitInfoCache: null, // { world, time, data|null } saved with the settings
       optionNames: {},
       optionBases: {},
       settings: null,
@@ -1288,6 +1292,11 @@
       s.units = scavengeUnits();
       s.settings = mergeSettings(defaultSettings(s.units), saved.settings);
       s.profiles = saved.profiles && typeof saved.profiles === 'object' ? saved.profiles : {};
+      const cache = saved.unitInfo;
+      if (cache && cache.world === window.location.host && Date.now() - cache.time < UNIT_INFO_TTL_MS) {
+        s.unitInfoCache = cache;
+        s.interfaceUnits = cache.data || null;
+      }
       s.iconBase = App.detectIconBase();
 
       Clock.init();
@@ -1320,7 +1329,7 @@
 
     persist: function () {
       const s = App.state;
-      Storage.save({ lang: currentLang, settings: s.settings, profiles: s.profiles });
+      Storage.save({ lang: currentLang, settings: s.settings, profiles: s.profiles, unitInfo: s.unitInfoCache });
     },
 
     detectIconBase: function () {
@@ -1825,15 +1834,23 @@
       const cfg = unitsCfg || s.unitsCfg;
       if (cfg) s.unitsCfg = cfg;
       const hasCarry = cfg && s.units.every(function (u) { return cfg[u] && typeof cfg[u].carry === 'number'; });
-      if (hasCarry || s.interfaceUnits) {
+      // A recent attempt (successful or not) is reused: interface.php is
+      // requested at most once per UNIT_INFO_TTL_MS for this world.
+      if (hasCarry || s.interfaceUnits || s.unitInfoCache) {
         return Promise.resolve(Parser.unitData(s.units, cfg, s.interfaceUnits));
       }
       App.progress(t('loadingUnits'));
+      const remember = function (data) {
+        s.interfaceUnits = data;
+        s.unitInfoCache = { world: window.location.host, time: Date.now(), data: data };
+        App.persist();
+      };
       return RequestQueue.run(fetchUnitInfo).then(function (info) {
-        s.interfaceUnits = info;
+        remember(info);
         return Parser.unitData(s.units, cfg, info);
       }, function (err) {
         console.warn(LOG_PREFIX, 'Using default unit data', err);
+        remember(null);
         return Parser.unitData(s.units, cfg, null);
       });
     },
