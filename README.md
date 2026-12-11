@@ -262,6 +262,7 @@ Profiles only fill in settings. To send, you still click **Calculate** and then 
 - When everything is sent, the button is replaced by *All batches have been sent*. If the game refused some squads, the panel says how many.
 - If a batch fails, the rest are **blocked** and the button disappears. Click **Calculate** again to build a new plan from fresh data.
 - If you change **any setting** after calculating, the button disappears until you calculate again. That way an old plan is never sent.
+- If the selected group has no villages, it says so and asks you to pick another group on the mass scavenging screen. The "Plan ready" notice only appears when there is something to send.
 - It also shows how many villages were skipped and why: no available troops, less than 10 population to send, no rally point, or no free option.
 - **Show preview** opens a table with, per village: the troops for each option, total carry, estimated loot and return time. Locked and running options are marked. With many villages, the table scrolls inside a box (about 400 px tall) and its header stays visible. If the preview is open when you click **Calculate** again, it stays open and shows the new plan.
 
