@@ -48,6 +48,10 @@ A mass-scavenging planner for **Tribal Wars**. You choose how long to scavenge a
 
 ## Installation
 
+**On normal worlds:** install it from the in-game **Script Library** once it is approved. Scripts in the library are hosted by the game itself, and externally hosted scripts are not allowed there.
+
+**Testing on the beta world (ZZ1, `zz1.tribalwars.works`):** until approval, you can load it from the CDN through the quick bar:
+
 1. In the game, open the **quick bar** settings and add an entry.
 2. Fill in the fields:
    - **Name:** `Scavenge Commander`, or any name you like.
@@ -63,7 +67,7 @@ A mass-scavenging planner for **Tribal Wars**. You choose how long to scavenge a
 
 **Game warning:** when you add the entry, Tribal Wars shows a standard warning. It reminds you that a script has access to your account and that external scripts can change without you noticing. Only use scripts from authors you trust. With the link pinned to a commit or a tag, the code you run never changes.
 
-**Game rules:** on normal worlds, only use scripts approved in the Script Library. Before approval, test on the beta server only.
+**Game rules:** on normal worlds, only use scripts approved in the Script Library. The CDN link above is only for testing on the beta server.
 
 ## Quick start
 

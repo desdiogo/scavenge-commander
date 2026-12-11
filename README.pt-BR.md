@@ -48,6 +48,10 @@ Planejador de coleta em massa para o **Tribal Wars**. Você escolhe por quanto t
 
 ## Instalação
 
+**Nos mundos normais:** instale pela **Biblioteca de Scripts** do jogo depois que ele for aprovado. Os scripts da Biblioteca ficam hospedados no próprio jogo, e scripts hospedados fora dela não são aceitos.
+
+**Para testar no mundo beta (ZZ1, `zz1.tribalwars.works`):** até a aprovação, dá para carregar pelo CDN na barra de acesso rápido:
+
 1. No jogo, abra a configuração da **barra de acesso rápido** e adicione um item.
 2. Preencha os campos:
    - **Nome:** `Scavenge Commander`, ou o nome que você quiser.
@@ -63,7 +67,7 @@ Planejador de coleta em massa para o **Tribal Wars**. Você escolhe por quanto t
 
 **Aviso do jogo:** ao adicionar o item, o Tribal Wars mostra um aviso padrão. Ele lembra que um script tem acesso à sua conta e que scripts externos podem mudar sem você saber. Só use scripts de autores em quem você confia. Com o link fixado num commit ou numa tag, o código que você usa nunca muda.
 
-**Regras do jogo:** nos mundos normais, use apenas scripts aprovados na Biblioteca de Scripts. Antes da aprovação, teste só no servidor beta.
+**Regras do jogo:** nos mundos normais, use apenas scripts aprovados na Biblioteca de Scripts. O link do CDN acima serve só para testar no servidor beta.
 
 ## Uso rápido
 
