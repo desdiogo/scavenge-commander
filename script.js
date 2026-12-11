@@ -8,7 +8,8 @@
  *   return timer with banner/title alerts and a round summary).
  *   Nothing is automatic: the player sends each batch with one click.
  *
- * Quick bar:
+ * Published through the official Script Library. For testing on the beta
+ * world only, it can be loaded from the quick bar:
  *   javascript:$.getScript('https://cdn.jsdelivr.net/gh/desdiogo/scavenge-commander@main/script.js');
  */
 (function () {

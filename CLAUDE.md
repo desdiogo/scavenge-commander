@@ -8,7 +8,7 @@ Instructions for Claude (and any contributor) working on this repository. Read t
 
 - Target: the Brazilian server (`tribalwars.com.br`). It must still work on any server/world.
 - It will be submitted to the **official Script Library** for approval and tested on the beta world **ZZ1** (speed x8, several paladins with skills).
-- It is loaded from the quick bar:
+- Players will install it from the Script Library (hosted by the game). For testing on ZZ1 only, it is loaded from the quick bar:
   `javascript:$.getScript('https://cdn.jsdelivr.net/gh/desdiogo/scavenge-commander@main/script.js');`
 
 ### Fixed identifiers
@@ -265,5 +265,7 @@ Pure calculation functions can be checked in the console with hand-made data bef
 
 ## 13. Release notes
 
-- jsDelivr caches `@main`. After pushing, purge it at `https://purge.jsdelivr.net/gh/desdiogo/scavenge-commander@main/script.js`, or point the Script Library entry to a tag (`@v1.0.0`).
+- **Hosting:** the Script Library only accepts scripts hosted in its own environment. Submit the code of `script.js` there; never point the entry to jsDelivr or GitHub.
+- jsDelivr is for testing on the beta world (ZZ1) only. It caches `@main`: load a commit hash (`@<sha>`) or purge `https://purge.jsdelivr.net/gh/desdiogo/scavenge-commander@main/script.js`.
+- The mass scavenging screen needs a **Premium Account**. The description must say so.
 - Script Library description (pt-BR) must say clearly: **the script calculates and shows the plan, and the player sends each batch with one click.**
