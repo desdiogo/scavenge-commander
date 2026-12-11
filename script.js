@@ -508,12 +508,44 @@
 
       const unitData = Core.scaleCarry(ctx.unitData, village.carryFactor);
       const order = Core.unitOrder(Object.keys(pool), ctx.priority, unitData);
-      candidates.forEach(function (option) {
-        const base = ctx.optionBases[option.id];
-        const cap = Core.maxCarryForTime(base, ctx.seconds);
-        const squad = Core.fillSquad(pool, cap, order, unitData, ctx.priority);
-        if (squad.carry <= 0) return;
+      const bases = candidates.map(function (o) { return ctx.optionBases[o.id]; });
+
+      // 'together': every option gets the carry that makes it last the same
+      // time, the shortest time that still fits all available troops (never
+      // more than ctx.seconds). 'loot': every option is filled up to ctx.seconds.
+      let target = ctx.seconds;
+      if (ctx.split === 'together') {
+        let poolCarry = 0;
+        Object.keys(pool).forEach(function (u) { poolCarry += pool[u] * unitData[u].carry; });
+        target = Core.sharedTime(bases, poolCarry, ctx.seconds);
+      }
+
+      const picks = candidates.map(function (option, i) {
+        const squad = Core.fillSquad(pool, Core.maxCarryForTime(bases[i], target), order, unitData, ctx.priority);
         Object.keys(squad.counts).forEach(function (u) { pool[u] -= squad.counts[u]; });
+        return squad;
+      });
+
+      // Units that did not fit (whole units only) may still fit in the room
+      // left up to ctx.seconds. The time limit is never exceeded.
+      if (target < ctx.seconds) {
+        candidates.forEach(function (option, i) {
+          const used = Math.ceil(Core.squadCarry(picks[i].counts, unitData) - 1e-9);
+          const room = Core.maxCarryForTime(bases[i], ctx.seconds) - used;
+          const extra = Core.fillSquad(pool, room, order, unitData, 'carry');
+          if (extra.carry <= 0) return;
+          Object.keys(extra.counts).forEach(function (u) {
+            pool[u] -= extra.counts[u];
+            picks[i].counts[u] = (picks[i].counts[u] || 0) + extra.counts[u];
+          });
+          picks[i].carry = Math.floor(Core.squadCarry(picks[i].counts, unitData) + 1e-9);
+        });
+      }
+
+      candidates.forEach(function (option, i) {
+        const base = bases[i];
+        const squad = picks[i];
+        if (squad.carry <= 0) return;
         const duration = Core.durationForCarry(base, squad.carry);
         result.squads.push({
           villageId: village.id,
@@ -1170,7 +1202,8 @@
       villageReserveText: '',
       neverKnight: true,
       options: options,
-      priority: 'carry'
+      priority: 'carry',
+      split: 'together'
     };
   }
 
@@ -1190,6 +1223,7 @@
       if (saved.options[id] !== undefined) out.options[id] = !!saved.options[id];
     });
     if (PRIORITIES.indexOf(saved.priority) !== -1) out.priority = saved.priority;
+    if (SPLIT_MODES.indexOf(saved.split) !== -1) out.split = saved.split;
     return out;
   }
 
