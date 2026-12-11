@@ -36,7 +36,7 @@ massScavenge_original.js  # reference only — NOT committed (see .gitignore)
 ## 3. Hard rules (approval requirements — never break these)
 
 1. **Nothing automatic.** Every request that sends troops must come directly from a user click. No `setTimeout`/`setInterval`/event/observer may send, click, submit or reload anything.
-2. **Alerts only alert.** The countdown, sound and tab-title notice only inform. They never trigger game actions.
+2. **Alerts only alert.** The countdown, panel banner and tab-title notice only inform. **No sound** (removed: Script Library rules forbid features that react to account events; a silent visual notice is the safe minimum). They never trigger game actions.
 3. **Rate limit.** At most ~5 requests per second. Put **at least 200 ms between any two requests** (page fetches included). All game requests must go through one shared request queue that enforces this gap.
 4. **No external libraries or resources.** No React, Tailwind, CDNs, fonts, sound files or images from outside the game. `script.js` uses only plain DOM/Web APIs (`querySelector`, `fetch`, `DOMParser`, `addEventListener`), not jQuery. The only exceptions are the game's own objects (`TribalWars.post`, `UI`, `Timing`, `game_data`) and the quick-bar loader line (`$.getScript`), which runs before the script.
 5. **No code copied from `massScavenge_original.js`.** That file has no license. Use it **only** to learn how the game works: page parsing, data format, duration formula, send call. Write every line from scratch with your own structure and names.
@@ -162,9 +162,8 @@ Applies when the available troops exceed what the time limit allows. It decides 
 ### 6.4 Timer and alert (inform only)
 
 - Show the **next returning scavenge** (village + option) with a live countdown, plus a list of the next returns.
-- **Sound** when a scavenge returns: toggle on/off plus a **Test sound** button. Use the **Web Audio API** (oscillator beep). No audio files. Create the `AudioContext` lazily on a user click (autoplay policy).
 - On return, show a notice in the **tab title** (e.g. `(!) Coleta voltou — …`). Restore the original title when the panel is clicked or the alert is dismissed.
-- A `setInterval` may **only** update the countdown, title and sound. It never touches game actions.
+- A `setInterval` may **only** update the countdown, banner and title. It never touches game actions.
 - Use server time (`Timing.getCurrentServerTime()` if available, else the local clock corrected by the offset from `#serverTime`/`#serverDate`). Return times in the page data are Unix timestamps.
 
 ### 6.5 Summary bar (top of panel, refreshed on every Calculate)
@@ -214,7 +213,7 @@ Keep the algorithm in **pure functions** (no DOM, no globals), so they can be te
 
 - Wrap everything in an IIFE with `'use strict'`. Expose nothing global except, optionally, a single `window.ScavengeCommander` for debugging.
 - ES2017 is fine (`const`/`let`, arrow functions, `async/await`, template literals). Avoid syntax newer than what current Chrome/Firefox support natively.
-- Suggested sections, in order: header → constants → i18n → storage → request queue → game-data parsing → calculation (pure) → alerts (timer/sound/title) → UI render → event wiring → init.
+- Suggested sections, in order: header → constants → i18n → storage → request queue → game-data parsing → calculation (pure) → alerts (timer/banner/title) → UI render → event wiring → init.
 - Escape any page-derived text before putting it into HTML (village names!). Use `textContent`, or pass the text through `esc()` before building an HTML string.
 - Handle errors visibly: show a message in the panel (`UI.ErrorMessage` if available) and log with a `[Scavenge Commander]` prefix. No uncaught errors in the console.
 - File header (comment block at the top of `script.js`):
