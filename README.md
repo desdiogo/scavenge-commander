@@ -143,6 +143,19 @@ The factors shown are the game's defaults. The script uses whatever values the p
 - Even when ticked, an option is skipped in a village when it is **locked** (not unlocked yet) or **running** (a scavenge is already out).
 - This is checked village by village. A village with all 4 options unlocked gets up to 4 squads, and one with only 2 unlocked gets up to 2.
 
+### Split between options
+
+Decides how a village's troops are split between its free options.
+
+| Mode | What it does | When to use it |
+|---|---|---|
+| **All return together** (default) | Gives each option the carry that makes them all last the same time, so they come back at about the same moment. If the troops don't fill the chosen time, everything comes back **earlier**. If there are spare troops, each option is filled up to the chosen time. | You want to send everything again in one go. The round is shorter, so you can send more often. |
+| **Most loot (fill the highest first)** | Fills Great, then Clever, Humble and Lackadaisical, each up to the chosen time. | You can't come back soon (e.g. overnight) and want the most from a single round. The options return at different times. |
+
+Example (speed x8 world, 2 h, 1,000 spear fighters, 500 swordsmen and 200 light cavalry, all 4 options free): *All return together* brings everything back in about **1h03**. *Most loot* brings more in this one round, but three options take the full **2h** and the fourth only 16 minutes.
+
+Whole units and rounding down can leave a gap of a few seconds between the options. The chosen time is never exceeded.
+
 ### Priority (when there are spare troops)
 
 For the chosen time, each option only accepts a maximum carry. When a village has **more troops than that carry**, the priority decides which troops go and which stay home.
@@ -191,7 +204,7 @@ Unit codes:
 
 ### Saved profiles
 
-Store **all sending settings** under a name: time, ticked units, global reserve, per-village reserve, paladin option, scavenging options and priority.
+Store **all sending settings** under a name: time, ticked units, global reserve, per-village reserve, paladin option, scavenging options, split between options and priority.
 
 - **Save:** type a name and click. An existing name is overwritten.
 - **Load:** pick the profile in the list and click. The settings are filled into the panel.
@@ -234,7 +247,9 @@ For each village:
    ```
    duration = ((carry² × 100 × loot_factor²) ^ exponent + initial_seconds) × duration_factor
    ```
-4. **Filling:** options are filled from the one that brings the most to the one that brings the least (4 → 3 → 2 → 1). Each gets troops up to its maximum carry, in the chosen priority order. When troops run short, the best options are filled first.
+4. **Filling:** options are filled from the one that brings the most to the one that brings the least (4 → 3 → 2 → 1), in the chosen priority order.
+   - *All return together:* the script finds the shortest time (never more than the chosen one) at which the free options together can carry all available troops, and each option gets its maximum carry for that time. Units that didn't fit (whole units only) go into any room left up to the chosen time.
+   - *Most loot:* each option gets troops up to its maximum carry for the chosen time.
 5. **Always rounded down:** no scavenge exceeds the time.
 6. **Unit carry:** comes from the game and is multiplied by the **village carry factor** (`unit_carry_factor`), which changes with paladin skills, for example.
 7. **Estimated loot** = carry × the option's loot factor, split into three equal parts for each squad, like the game does. When it doesn't divide evenly, the extra 1 or 2 goes to iron (and clay). For example, 40 → 13 wood, 13 clay, 14 iron. It is an estimate.
@@ -248,7 +263,7 @@ For each village:
 | Reserve | One global reserve per unit. | Global reserve plus a **per-village reserve** (by coordinate). |
 | Paladin | Can be ticked like any unit. | **Never send** option, on by default. Noblemen never. |
 | Spare troops | Fixed send order chosen by the user. | **3 priority modes:** highest carry, cheapest to replace, proportional. |
-| Too few troops | By default spreads troops across the options, with an option to prioritise the best ones. | Always fills the best options first (4 → 1). |
+| Too few troops | By default spreads troops across the options so they return together, with an option to prioritise the best ones. | Same choice: **All return together** (default) or **Most loot**. |
 | Unit carry | Default values × village carry factor. | Read from the game when possible × village carry factor. |
 | Loot factor | Hard-coded. | Read from the page, with the defaults as fallback. |
 | Carry limit when sending | None (very high `carry_max`). | The squad's exact carry, an extra guarantee that the time is never exceeded. |

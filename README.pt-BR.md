@@ -143,6 +143,19 @@ Os fatores mostrados são os padrão do jogo. O script usa os valores que a pág
 - Mesmo marcadas, são ignoradas em cada aldeia as opções **bloqueadas** (ainda não liberadas) e as **em andamento** (já têm coleta rodando).
 - A conferência é feita aldeia por aldeia. Uma aldeia com as 4 opções liberadas recebe até 4 envios, e outra com só 2 liberadas recebe até 2.
 
+### Divisão entre as opções
+
+Decide como as tropas de uma aldeia são divididas entre as opções livres.
+
+| Modo | O que faz | Quando usar |
+|---|---|---|
+| **Todas voltam juntas** (padrão) | Dá a cada opção a carga que faz todas durarem o mesmo tempo, então elas voltam quase juntas. Se as tropas não enchem o tempo escolhido, tudo volta **antes**. Se sobram tropas, cada opção vai cheia até o tempo escolhido. | Você quer mandar tudo de novo de uma vez. A rodada fica mais curta, então dá para mandar mais vezes. |
+| **Maior saque (encher a mais alta primeiro)** | Enche a Extrema, depois a Grande, a Média e a Pequena, cada uma até o tempo escolhido. | Você não vai voltar logo (por exemplo, à noite) e quer o máximo numa rodada só. As opções voltam em horários diferentes. |
+
+Exemplo (mundo x8, 2 h, 1.000 lanceiros, 500 espadachins e 200 cavalarias leves, as 4 opções livres): *Todas voltam juntas* traz tudo de volta em cerca de **1h03**. *Maior saque* traz mais nessa rodada, mas três opções demoram as **2h** inteiras e a quarta só 16 minutos.
+
+Por causa das unidades inteiras e do arredondamento para baixo, pode haver alguns segundos de diferença entre as opções. O tempo escolhido nunca é ultrapassado.
+
 ### Prioridade (quando sobram tropas)
 
 Para o tempo escolhido, cada opção só aceita uma carga máxima. Quando a aldeia tem **mais tropas do que essa carga**, a prioridade decide quais tropas vão e quais ficam em casa.
@@ -191,7 +204,7 @@ Códigos das unidades:
 
 ### Perfis salvos
 
-Guardam **todas as configurações de envio** com um nome: tempo, unidades marcadas, reserva geral, reserva por aldeia, opção do paladino, opções de coleta e prioridade.
+Guardam **todas as configurações de envio** com um nome: tempo, unidades marcadas, reserva geral, reserva por aldeia, opção do paladino, opções de coleta, divisão entre as opções e prioridade.
 
 - **Salvar:** digite um nome e clique. Um nome que já existe é substituído.
 - **Carregar:** escolha o perfil na lista e clique. As configurações são preenchidas no painel.
@@ -234,7 +247,9 @@ Para cada aldeia:
    ```
    duração = ((carga² × 100 × fator_saque²) ^ expoente + segundos_iniciais) × fator_duração
    ```
-4. **Preenchimento:** as opções são preenchidas da que rende mais para a que rende menos (4 → 3 → 2 → 1). Cada uma recebe tropas até a carga máxima, na ordem da prioridade escolhida. Quando faltam tropas, as opções que rendem mais ficam cheias primeiro.
+4. **Preenchimento:** as opções são preenchidas da que rende mais para a que rende menos (4 → 3 → 2 → 1), na ordem da prioridade escolhida.
+   - *Todas voltam juntas:* o script acha o menor tempo (nunca maior que o escolhido) em que as opções livres, juntas, carregam todas as tropas disponíveis, e cada opção recebe a carga máxima para esse tempo. Unidades que não couberam (só unidades inteiras) vão para o espaço que sobra até o tempo escolhido.
+   - *Maior saque:* cada opção recebe tropas até a carga máxima para o tempo escolhido.
 5. **Arredondamento sempre para baixo:** nenhuma coleta passa do tempo.
 6. **Carga das unidades:** vem do jogo e é multiplicada pelo **fator de carga da aldeia** (`unit_carry_factor`), que muda com as habilidades dos paladinos, por exemplo.
 7. **Saque estimado** = carga × fator de saque da opção, dividido em três partes iguais para cada envio, como o jogo faz. Quando a divisão não é exata, a sobra de 1 ou 2 vai para o ferro (e a argila). Exemplo: 40 → 13 de madeira, 13 de argila e 14 de ferro. É uma estimativa.
@@ -248,7 +263,7 @@ Para cada aldeia:
 | Reserva | Uma reserva geral por unidade. | Reserva geral e **reserva por aldeia** (por coordenada). |
 | Paladino | Pode ser marcado como qualquer unidade. | Opção para **nunca enviar**, ligada por padrão. Nobres nunca. |
 | Quando sobram tropas | Ordem de envio fixa, escolhida pelo usuário. | **3 modos de prioridade:** maior carga, mais barato de repor, proporcional. |
-| Quando faltam tropas | Por padrão espalha as tropas entre as opções. Há uma opção para priorizar as que rendem mais. | Sempre enche primeiro as opções que rendem mais (4 → 1). |
+| Quando faltam tropas | Por padrão espalha as tropas entre as opções para voltarem juntas. Há uma opção para priorizar as que rendem mais. | A mesma escolha: **Todas voltam juntas** (padrão) ou **Maior saque**. |
 | Carga das unidades | Valores padrão × fator de carga da aldeia. | Lê do jogo quando possível × fator de carga da aldeia. |
 | Fator de saque | Fixo no código. | Lido da página, com os valores padrão como reserva. |
 | Limite de carga no envio | Sem limite (`carry_max` muito alto). | A carga exata do envio, uma garantia extra de não passar do tempo. |
