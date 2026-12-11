@@ -80,7 +80,7 @@ At the top of the panel, refreshed on every **Calculate**. It shows:
 
 | Item | Meaning |
 |---|---|
-| Wood / Clay / Iron | Estimated total the round will bring, split evenly between the three resources. |
+| Wood / Clay / Iron | Estimated total the round will bring, split between the three resources. |
 | Last return | Server time when the last scavenge of the plan returns. |
 | Villages | How many villages send at least one squad. |
 | Squads | Total squads (one per village and option). |
@@ -237,7 +237,7 @@ For each village:
 4. **Filling:** options are filled from the one that brings the most to the one that brings the least (4 → 3 → 2 → 1). Each gets troops up to its maximum carry, in the chosen priority order. When troops run short, the best options are filled first.
 5. **Always rounded down:** no scavenge exceeds the time.
 6. **Unit carry:** comes from the game and is multiplied by the **village carry factor** (`unit_carry_factor`), which changes with paladin skills, for example.
-7. **Estimated loot** = carry × the option's loot factor, split evenly between wood, clay and iron. It is an estimate.
+7. **Estimated loot** = carry × the option's loot factor, split into three equal parts for each squad, like the game does. When it doesn't divide evenly, the extra 1 or 2 goes to iron (and clay). For example, 40 → 13 wood, 13 clay, 14 iron. It is an estimate.
 
 ## Differences from Mass Scavenging
 

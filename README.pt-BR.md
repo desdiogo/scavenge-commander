@@ -80,7 +80,7 @@ Fica no topo do painel e é atualizada a cada **Calcular**. Mostra:
 
 | Item | O que significa |
 |---|---|
-| Madeira / Argila / Ferro | Estimativa do total que a rodada vai trazer, dividido igualmente entre os três recursos. |
+| Madeira / Argila / Ferro | Estimativa do total que a rodada vai trazer, dividido entre os três recursos. |
 | Última volta | Horário (do servidor) em que a última coleta do plano vai voltar. |
 | Aldeias | Quantas aldeias vão enviar pelo menos uma coleta. |
 | Envios | Total de coletas (uma por aldeia e opção). |
@@ -237,7 +237,7 @@ Para cada aldeia:
 4. **Preenchimento:** as opções são preenchidas da que rende mais para a que rende menos (4 → 3 → 2 → 1). Cada uma recebe tropas até a carga máxima, na ordem da prioridade escolhida. Quando faltam tropas, as opções que rendem mais ficam cheias primeiro.
 5. **Arredondamento sempre para baixo:** nenhuma coleta passa do tempo.
 6. **Carga das unidades:** vem do jogo e é multiplicada pelo **fator de carga da aldeia** (`unit_carry_factor`), que muda com as habilidades dos paladinos, por exemplo.
-7. **Saque estimado** = carga × fator de saque da opção, dividido igualmente entre madeira, argila e ferro. É uma estimativa.
+7. **Saque estimado** = carga × fator de saque da opção, dividido em três partes iguais para cada envio, como o jogo faz. Quando a divisão não é exata, a sobra de 1 ou 2 vai para o ferro (e a argila). Exemplo: 40 → 13 de madeira, 13 de argila e 14 de ferro. É uma estimativa.
 
 ## Diferenças em relação ao Mass Scavenging
 
