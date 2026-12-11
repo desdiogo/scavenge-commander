@@ -296,7 +296,7 @@ For each village:
 | Unit carry | Default values × village carry factor. | Read from the game when possible × village carry factor. |
 | Loot factor | Hard-coded. | Read from the page, with the defaults as fallback. |
 | Carry limit when sending | None (very high `carry_max`). | The squad's exact carry, an extra guarantee that the time is never exceeded. |
-| Premium | Option to send with Premium Points. | Never uses Premium. |
+| Premium Points | Optional button that sends with the Premium version of scavenging, which raises the haul but spends Premium Points on every send. | Never spends Premium Points: every send is a normal scavenge. It only needs the Premium Account to open the mass scavenging screen. |
 | Summary before sending | — | Bar with estimated resources, when everything is back, villages, squads and batches. |
 | Preview | Shows the squads of a batch. | Collapsible table with troops, carry, loot and return per village. |
 | Timer and alerts | — | Upcoming returns, countdown, panel and tab title notice (no sound). |

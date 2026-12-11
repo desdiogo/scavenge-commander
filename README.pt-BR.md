@@ -296,7 +296,7 @@ Para cada aldeia:
 | Carga das unidades | Valores padrão × fator de carga da aldeia. | Lê do jogo quando possível × fator de carga da aldeia. |
 | Fator de saque | Fixo no código. | Lido da página, com os valores padrão como reserva. |
 | Limite de carga no envio | Sem limite (`carry_max` muito alto). | A carga exata do envio, uma garantia extra de não passar do tempo. |
-| Premium | Tem opção para enviar com Pontos Premium. | Nunca usa Premium. |
+| Pontos Premium | Botão opcional que envia usando a versão Premium da coleta, que aumenta o saque mas gasta Pontos Premium a cada envio. | Nunca gasta Pontos Premium: todo envio é uma coleta normal. Só precisa da Conta Premium para abrir a tela de coleta em massa. |
 | Resumo antes de enviar | — | Barra com recursos estimados, quando tudo volta, aldeias, envios e lotes. |
 | Prévia | Mostra os envios de um lote. | Tabela recolhível com tropas, carga, saque e retorno de cada aldeia. |
 | Cronômetro e alertas | — | Próximos retornos, contagem regressiva, aviso no painel e no título da aba (sem som). |
