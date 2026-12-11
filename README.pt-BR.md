@@ -35,13 +35,16 @@ Planejador de coleta em massa para o **Tribal Wars**. Você escolhe por quanto t
 - Lê as tropas em casa e as opções de coleta de **todas as aldeias**, inclusive quando elas ocupam várias páginas, e respeita o grupo selecionado.
 - Calcula quantas tropas mandar em cada opção para que nenhuma coleta passe do tempo escolhido.
 - Mostra um resumo e uma prévia, e divide os envios em lotes de até 50, enviados por um único botão.
-- Avisa quando uma coleta volta, com contagem regressiva, som e aviso no título da aba.
+- Avisa quando uma coleta volta, com contagem regressiva, aviso no painel e no título da aba.
 
 **Não faz:**
 - Não envia nada sozinho. Cada lote precisa de um clique seu.
 - Não clica, não recarrega a página e não repete ações por conta própria.
 - Não usa Pontos Premium na coleta.
 - Não envia nobres, em nenhuma situação.
+- Não toca sons.
+
+**Requisito:** **Conta Premium**. A tela de coleta em massa, onde o script roda, é um recurso Premium.
 
 ## Instalação
 
@@ -210,7 +213,7 @@ Guardam **todas as configurações de envio** com um nome: tempo, unidades marca
 - **Carregar:** escolha o perfil na lista e clique. As configurações são preenchidas no painel.
 - **Excluir:** remove o perfil escolhido.
 
-Os perfis só preenchem as configurações. Para enviar, você ainda precisa clicar em **Calcular** e depois nos lotes. O idioma e o som não fazem parte dos perfis.
+Os perfis só preenchem as configurações. Para enviar, você ainda precisa clicar em **Calcular** e depois nos lotes. O idioma não faz parte dos perfis.
 
 **Perfis de tropas × perfis salvos:** os botões Ataque/Defesa/Todos só marcam unidades. Um perfil salvo guarda tudo, por exemplo "Noite", com 8h, reserva maior e só tropas de defesa.
 
@@ -219,7 +222,7 @@ Os perfis só preenchem as configurações. Para enviar, você ainda precisa cli
 - **Próxima volta:** aldeia e opção da próxima coleta a voltar, com contagem regressiva e horário.
 - **Lista:** as próximas 10 coletas a voltar.
 - Ao abrir, o painel só conhece as coletas da página que está na tela. Depois do **Calcular**, passa a conhecer as de todas as páginas, e os envios feitos pelo painel também entram na lista.
-- **Som ao voltar uma coleta:** toca um bipe quando uma coleta volta. **Testar som** toca o bipe na hora. O som é gerado pelo navegador, sem arquivos externos.
+- **Aviso no painel:** quando uma coleta volta, uma faixa amarela diz quantas voltaram, com um botão **OK** para fechar.
 - **Aviso no título da aba:** quando uma coleta volta, o título da aba ganha `(!) Coleta voltou`. O título volta ao normal quando você clica no painel ou em **OK** no aviso.
 - Os alertas **só avisam**. Não enviam, não clicam e não recarregam nada.
 - A aba precisa estar aberta para os alertas funcionarem.
@@ -270,7 +273,7 @@ Para cada aldeia:
 | Premium | Tem opção para enviar com Pontos Premium. | Nunca usa Premium. |
 | Resumo antes de enviar | — | Barra com recursos estimados, quando tudo volta, aldeias, envios e lotes. |
 | Prévia | Mostra os envios de um lote. | Tabela recolhível com tropas, carga, saque e retorno de cada aldeia. |
-| Cronômetro e alertas | — | Próximos retornos, contagem regressiva, som e aviso no título da aba. |
+| Cronômetro e alertas | — | Próximos retornos, contagem regressiva, aviso no painel e no título da aba (sem som). |
 | Perfis salvos | Salva uma configuração. | Vários perfis com nome (salvar, carregar, excluir). |
 | Idiomas | Vários idiomas na interface. | Português (Brasil) e inglês, com detecção automática e seletor. |
 
@@ -309,7 +312,6 @@ Quer outro idioma? As traduções ficam num único dicionário dentro do `script
 | O botão de envio sumiu | Uma configuração mudou depois do cálculo, ou um lote falhou. Clique em **Calcular** de novo. |
 | "Sem coordenada conhecida..." | O script não achou a coordenada de algumas aldeias, então a reserva por aldeia não vale para elas. A reserva geral continua valendo. |
 | O link antigo continua carregando a versão anterior | O `@main` fica em cache. Use o link com o hash do commit ou com a tag de versão. |
-| O som não toca | Clique uma vez no painel (o navegador exige um clique antes de tocar som) e use **Testar som**. |
 
 ## Desenvolvimento
 
