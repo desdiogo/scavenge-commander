@@ -106,7 +106,7 @@ TribalWars.post('scavenge_api', { ajaxaction: 'send_squads' }, {
 }, onSuccess, onError);
 ```
 
-- **Batches of 50 squads.** The panel shows **one send button** that always targets the next pending batch ("Send batch 2 of 6"). One click sends one batch. A progress row shows one square per batch and "x of y sent".
+- **Batches of 50 squads.** The panel shows **one send button** that always targets the next pending batch ("Send batch 2 of 6"). One click sends one batch. A plain-text line (`role="status"`) shows "x of y batches sent". No coloured squares or icons: they do not scale to many batches and are not accessible.
 - `use_premium` is always `false`.
 - After a batch succeeds: mark it sent and move the button to the next batch. Do **not** auto-send the next batch. Keep the button disabled while sending and for `SEND_COOLDOWN_MS` (1 s) after, so a double click cannot send two batches. That timer only re-enables the button.
 - After any send, the user must click **Calculate** again before more batches appear if the data may be stale. If a batch fails, mark the remaining batches blocked and remove the send button until the next Calculate.

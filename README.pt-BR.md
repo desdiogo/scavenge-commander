@@ -237,7 +237,7 @@ Os perfis só preenchem as configurações. Para enviar, você ainda precisa cli
 - Depois do cálculo, os envios são divididos em lotes de até 50 e aparece **um botão**: **Enviar lote 1 de N (X envios)**. Um clique envia um lote.
 - Depois de cada lote, o botão passa para o próximo (**Enviar lote 2 de N**…). Ele espera o seu próximo clique: nada é enviado sozinho.
 - O botão fica travado enquanto o lote é enviado e por cerca de 1 segundo depois, para que um clique duplo não envie dois lotes.
-- Uma barra de progresso mostra um quadradinho por lote: cinza = aguardando, verde = enviado, vermelho = falhou, mais "X de N lotes enviados". Passe o mouse num quadradinho para ver o lote e o estado.
+- Acima do botão, uma linha mostra o progresso: *X de N lotes enviados*. É só texto, então leitores de tela também anunciam.
 - Quando tudo foi enviado, o botão dá lugar a *Todos os lotes foram enviados*. Se o jogo recusou alguns envios, o painel diz quantos.
 - Se um lote falhar, os outros ficam **bloqueados** e o botão some. Clique em **Calcular** de novo para gerar um plano novo com os dados atualizados.
 - Se você mudar **qualquer configuração** depois de calcular, o botão some até você calcular de novo. Assim nunca é enviado um plano antigo.

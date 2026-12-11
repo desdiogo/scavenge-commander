@@ -237,7 +237,7 @@ Profiles only fill in settings. To send, you still click **Calculate** and then 
 - After calculating, the squads are split into batches of up to 50, and **one button** appears: **Send batch 1 of N (X squads)**. One click sends one batch.
 - After each batch the button moves on to the next one (**Send batch 2 of N**…). It waits for your next click: nothing is sent by itself.
 - The button stays locked while a batch is being sent and for about 1 second after it, so a double click does not send two batches.
-- A progress bar shows one square per batch: grey = waiting, green = sent, red = failed, plus "X of N batches sent". Hover a square to see its batch and state.
+- Above the button, a line shows the progress: *X of N batches sent*. It is plain text, so screen readers announce it too.
 - When everything is sent, the button is replaced by *All batches have been sent*. If the game refused some squads, the panel says how many.
 - If a batch fails, the rest are **blocked** and the button disappears. Click **Calculate** again to build a new plan from fresh data.
 - If you change **any setting** after calculating, the button disappears until you calculate again. That way an old plan is never sent.
