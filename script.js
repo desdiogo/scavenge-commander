@@ -545,19 +545,30 @@
           r.squads.forEach(function (s) {
             plan.squads.push(s);
             plan.totals.loot += s.loot;
+            const split = Core.splitLoot(s.loot);
+            plan.totals.wood += split.wood;
+            plan.totals.clay += split.clay;
+            plan.totals.iron += split.iron;
             if (plan.lastReturn === null || s.returnTime > plan.lastReturn) plan.lastReturn = s.returnTime;
           });
         } else if (r.skipped) {
           plan.skipped[r.skipped]++;
         }
       });
-      // Loot is split evenly between the three resources.
-      const each = Math.floor(plan.totals.loot / 3);
-      plan.totals.wood = each;
-      plan.totals.clay = each;
-      plan.totals.iron = each;
       plan.batches = Core.chunk(plan.squads, ctx.batchSize || BATCH_SIZE);
       return plan;
+    },
+
+    /**
+     * Splits one squad's loot between wood, clay and iron, per squad, like the
+     * game does. The three parts always add up to `loot`. Seen on ZZ1: 40 ->
+     * 13/13/14 (the leftover goes to iron). A leftover of 2 is assumed to go
+     * to clay and iron (not yet confirmed in the game).
+     */
+    splitLoot: function (loot) {
+      const each = Math.floor(loot / 3);
+      const rest = loot - each * 3;
+      return { wood: each, clay: each + (rest === 2 ? 1 : 0), iron: each + (rest >= 1 ? 1 : 0) };
     },
 
     chunk: function (list, size) {
