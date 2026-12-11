@@ -28,6 +28,10 @@
 
   const MIN_REQUEST_GAP_MS = 200; // never more than ~5 requests per second
   const BATCH_SIZE = 50;
+  const SEND_COOLDOWN_MS = 1000;
+  const BATCH_STATE_KEYS = {
+    pending: 'batchPending', sending: 'batchSending', sent: 'batchSent', failed: 'batchFailed', blocked: 'batchBlocked'
+  };
   const UPCOMING_LIST_SIZE = 10;
   const OPTION_IDS = [1, 2, 3, 4];
 
@@ -125,14 +129,21 @@
       skipped: 'Aldeias ignoradas: {noTroops} sem tropas disponíveis, {noRally} sem praça de reunião, {noOptions} sem opção livre.',
       noCoord: 'Sem coordenada conhecida: reserva por aldeia não aplicada em {n} aldeia(s).',
       batchesTitle: 'Envio (um clique por lote)',
-      sendBatch: 'Enviar lote {n} ({count} envios)',
-      batchSending: 'enviando...',
+      sendNext: 'Enviar lote {n} de {total} ({count} envios)',
+      sendNextOne: 'Enviar lote {n} de {total} (1 envio)',
+      batchSendingN: 'Enviando lote {n} de {total}...',
+      batchProgress: '{done} de {total} lotes enviados',
+      batchChip: 'Lote {n}: {state}',
+      batchPending: 'aguardando',
+      batchSending: 'enviando',
       batchSent: 'enviado',
-      batchPartial: 'enviado com {failed} falha(s)',
       batchFailed: 'falhou',
       batchBlocked: 'bloqueado',
+      allSent: 'Todos os lotes foram enviados.',
+      batchStopped: 'Envio interrompido porque um lote falhou. Clique em Calcular de novo.',
+      squadsRefused: 'O jogo recusou {n} envio(s).',
       sendFailed: 'Falha ao enviar o lote. Os outros lotes foram bloqueados: clique em Calcular de novo.',
-      recalcNeeded: 'As configurações mudaram. Clique em Calcular de novo para ver os botões de envio.',
+      recalcNeeded: 'As configurações mudaram. Clique em Calcular de novo para ver o botão de envio.',
       previewTitle: 'Prévia',
       showPreview: 'Mostrar prévia',
       hidePreview: 'Esconder prévia',
@@ -223,14 +234,21 @@
       skipped: 'Skipped villages: {noTroops} without available troops, {noRally} without rally point, {noOptions} without a free option.',
       noCoord: 'Unknown coordinates: per-village reserve not applied to {n} village(s).',
       batchesTitle: 'Send (one click per batch)',
-      sendBatch: 'Send batch {n} ({count} squads)',
-      batchSending: 'sending...',
+      sendNext: 'Send batch {n} of {total} ({count} squads)',
+      sendNextOne: 'Send batch {n} of {total} (1 squad)',
+      batchSendingN: 'Sending batch {n} of {total}...',
+      batchProgress: '{done} of {total} batches sent',
+      batchChip: 'Batch {n}: {state}',
+      batchPending: 'waiting',
+      batchSending: 'sending',
       batchSent: 'sent',
-      batchPartial: 'sent with {failed} failure(s)',
       batchFailed: 'failed',
       batchBlocked: 'blocked',
+      allSent: 'All batches have been sent.',
+      batchStopped: 'Sending stopped because a batch failed. Click Calculate again.',
+      squadsRefused: 'The game refused {n} squad(s).',
       sendFailed: 'Sending the batch failed. The other batches were blocked: click Calculate again.',
-      recalcNeeded: 'Settings changed. Click Calculate again to get the send buttons.',
+      recalcNeeded: 'Settings changed. Click Calculate again to get the send button.',
       previewTitle: 'Preview',
       showPreview: 'Show preview',
       hidePreview: 'Hide preview',
@@ -536,7 +554,7 @@
       plan.totals.wood = each;
       plan.totals.clay = each;
       plan.totals.iron = each;
-      plan.batches = Core.chunk(plan.squads, BATCH_SIZE);
+      plan.batches = Core.chunk(plan.squads, ctx.batchSize || BATCH_SIZE);
       return plan;
     },
 
@@ -1208,6 +1226,8 @@
       plan: null,
       planStale: false,
       batchStatus: [],
+      batchSize: BATCH_SIZE,
+      sendCooldown: false,
       sending: false,
       previewOpen: false,
       busy: false,
@@ -1470,22 +1490,39 @@
       if (!plan.squads.length) {
         html += '<div class="sc-muted">' + esc(t('noSquads')) + '</div>';
       } else {
-        html += '<h4>' + esc(t('batchesTitle')) + '</h4><div class="sc-batch-list">';
-        plan.batches.forEach(function (batch, i) {
-          const status = s.batchStatus[i] || { state: 'pending' };
-          const disabled = status.state !== 'pending' || s.sending;
-          let note = '';
-          if (status.state === 'sending') note = t('batchSending');
-          else if (status.state === 'sent') note = status.failed ? t('batchPartial', { failed: status.failed }) : t('batchSent');
-          else if (status.state === 'failed') note = t('batchFailed');
-          else if (status.state === 'blocked') note = t('batchBlocked');
-          html += '<span class="sc-batch">' +
-            '<button type="button" class="btn sc-send' + (disabled ? ' btn-disabled' : '') + '" data-batch="' + i + '"' +
-            (disabled ? ' disabled' : '') + '>' + esc(t('sendBatch', { n: i + 1, count: batch.length })) + '</button>' +
-            (note ? ' <span class="sc-batch-note sc-batch-' + status.state + '">' + esc(note) + '</span>' : '') +
-            '</span>';
+        const total = plan.batches.length;
+        const statuses = plan.batches.map(function (b, i) { return s.batchStatus[i] || { state: 'pending' }; });
+        const done = statuses.filter(function (st) { return st.state === 'sent'; }).length;
+        const stopped = statuses.some(function (st) { return st.state === 'failed' || st.state === 'blocked'; });
+        const sendingIndex = statuses.findIndex(function (st) { return st.state === 'sending'; });
+        const next = App.nextBatchIndex();
+        const refused = statuses.reduce(function (sum, st) { return sum + (st.failed || 0); }, 0);
+
+        html += '<h4>' + esc(t('batchesTitle')) + '</h4>';
+
+        // Progress: one square per batch, then "x of y sent".
+        html += '<div class="sc-batch-progress">';
+        statuses.forEach(function (st, i) {
+          const title = t('batchChip', { n: i + 1, state: t(BATCH_STATE_KEYS[st.state]) });
+          html += '<span class="sc-chip sc-chip-' + st.state + (st.failed ? ' sc-chip-partial' : '') +
+            '" title="' + esc(title) + '"></span>';
         });
-        html += '</div>';
+        html += ' <span class="sc-batch-count">' + esc(t('batchProgress', { done: done, total: total })) + '</span></div>';
+
+        // One button: always the next pending batch. Each click sends one batch.
+        if (stopped) {
+          html += '<div class="sc-error">' + esc(t('batchStopped')) + '</div>';
+        } else if (sendingIndex !== -1) {
+          html += '<button type="button" class="btn btn-disabled sc-send" disabled>' +
+            esc(t('batchSendingN', { n: sendingIndex + 1, total: total })) + '</button>';
+        } else if (next === -1) {
+          html += '<div class="sc-done">' + esc(t('allSent')) + '</div>';
+        } else {
+          const wait = s.sendCooldown;
+          html += '<button type="button" class="btn sc-send' + (wait ? ' btn-disabled' : '') + '"' + (wait ? ' disabled' : '') + '>' +
+            esc(t(plan.batches[next].length === 1 ? 'sendNextOne' : 'sendNext', { n: next + 1, total: total, count: plan.batches[next].length })) + '</button>';
+        }
+        if (refused) html += '<div class="sc-error">' + esc(t('squadsRefused', { n: refused })) + '</div>';
       }
       const skipped = plan.skipped;
       if (skipped.noTroops || skipped.noRally || skipped.noOptions) {
@@ -1668,6 +1705,7 @@
           optionBases: data.optionBases,
           seconds: s.settings.seconds,
           priority: s.settings.priority,
+          batchSize: s.batchSize,
           now: Clock.now()
         };
         s.plan = Core.buildPlan(data.villages, ctx);
@@ -1749,6 +1787,24 @@
       });
     },
 
+    /** Index of the first batch still waiting to be sent, or -1. */
+    nextBatchIndex: function () {
+      const s = App.state;
+      if (!s.plan) return -1;
+      return s.plan.batches.findIndex(function (b, i) {
+        return !s.batchStatus[i] || s.batchStatus[i].state === 'pending';
+      });
+    },
+
+    /** Sends the next pending batch. Called only from a click on the send button. */
+    sendNext: function () {
+      const s = App.state;
+      if (s.sendCooldown) return;
+      if (s.batchStatus.some(function (st) { return st.state === 'failed' || st.state === 'blocked'; })) return;
+      const index = App.nextBatchIndex();
+      if (index !== -1) App.sendBatch(index);
+    },
+
     sendBatch: function (index) {
       const s = App.state;
       if (!s.plan || s.planStale || s.sending || s.busy) return;
@@ -1784,6 +1840,15 @@
         App.setMessage('error', 'sendFailed');
       }).then(function () {
         s.sending = false;
+        // Short pause before the button accepts the next click, so a
+        // double-click does not send two batches. This timer only re-enables
+        // the button: it never sends anything.
+        s.sendCooldown = true;
+        clearTimeout(App.cooldownTimer);
+        App.cooldownTimer = setTimeout(function () {
+          s.sendCooldown = false;
+          App.renderBatches();
+        }, SEND_COOLDOWN_MS);
         App.renderBatches();
         App.renderTimer();
       });
@@ -1948,7 +2013,7 @@
       on('click', '.sc-profile-delete', App.deleteProfile);
 
       on('click', '.sc-calc', App.calculate);
-      on('click', '.sc-send', function () { App.sendBatch(Number(this.dataset.batch)); });
+      on('click', '.sc-send', App.sendNext);
       on('click', '.sc-toggle-preview', function () {
         App.state.previewOpen = !App.state.previewOpen;
         App.renderPreview();
@@ -1989,10 +2054,15 @@
         p + ' .sc-upcoming { margin: 4px 0 0 18px; padding: 0; }',
         p + ' .sc-actions { margin: 8px 0; }',
         p + ' .sc-progress { margin-left: 8px; }',
-        p + ' .sc-batch-list { display: flex; flex-wrap: wrap; gap: 6px; }',
-        p + ' .sc-batch-note { font-size: 90%; }',
-        p + ' .sc-batch-sent { color: #070; }',
-        p + ' .sc-batch-failed, ' + p + ' .sc-batch-blocked { color: #b00; }',
+        p + ' .sc-batch-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 4px 0 8px; }',
+        p + ' .sc-chip { display: inline-block; width: 12px; height: 12px; border: 1px solid #7d6a45; background: #e8dcc0; box-sizing: border-box; }',
+        p + ' .sc-chip-sending { background: #e0b84a; }',
+        p + ' .sc-chip-sent { background: #4c9a2a; border-color: #2f6a17; }',
+        p + ' .sc-chip-partial { background: #b5a030; }',
+        p + ' .sc-chip-failed, ' + p + ' .sc-chip-blocked { background: #c0392b; border-color: #7a1100; }',
+        p + ' .sc-batch-count { margin-left: 6px; color: #2b1d0e; }',
+        p + ' .sc-send { font-size: 110%; padding: 4px 12px; }',
+        p + ' .sc-done { color: #1e4d0f; font-weight: bold; }',
         p + ' .sc-preview { margin-top: 8px; }',
         p + ' .sc-preview-table { width: 100%; margin-top: 6px; }',
         p + ' .sc-preview-table td { vertical-align: top; }',
@@ -2007,6 +2077,7 @@
 
   function destroy() {
     Alerts.destroy();
+    clearTimeout(App.cooldownTimer);
     // Removing the root also drops its delegated listeners.
     if (App.root) App.root.remove();
     App.root = null;
@@ -2051,7 +2122,9 @@
     };
   }
 
-  window.ScavengeCommander = { version: VERSION, destroy: destroy, debug: debugInfo, Core: Core, Parser: Parser };
+  window.ScavengeCommander = {
+    version: VERSION, destroy: destroy, debug: debugInfo, Core: Core, Parser: Parser
+  };
 
   try {
     App.init();
