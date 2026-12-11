@@ -278,13 +278,26 @@
     return (dict.units && dict.units[unit]) || I18N[FALLBACK_LANG].units[unit] || unit;
   }
 
-  function detectLanguage(saved, gameData, hostname) {
+  /**
+   * Saved choice → Portuguese server (locale or .com.br) → browser language → English.
+   * The browser language matters on beta worlds (e.g. ZZ1), whose game locale is English.
+   */
+  function detectLanguage(saved, gameData, hostname, browserLanguages) {
     if (saved && I18N[saved]) return saved;
     const locale = String((gameData && gameData.locale) || '').replace('_', '-').toLowerCase();
     if (locale.indexOf('pt') === 0) return 'pt-BR';
     if (/\.com\.br$/i.test(hostname || '')) return 'pt-BR';
-    if (locale.indexOf('en') === 0) return 'en';
+    const browser = (browserLanguages || []).map(function (l) { return String(l).toLowerCase(); });
+    for (let i = 0; i < browser.length; i++) {
+      if (browser[i].indexOf('pt') === 0) return 'pt-BR';
+      if (browser[i].indexOf('en') === 0) return 'en';
+    }
     return FALLBACK_LANG;
+  }
+
+  function browserLanguages() {
+    if (typeof navigator === 'undefined') return [];
+    return navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
   }
 
   // ---------------------------------------------------------------------------
@@ -1132,7 +1145,7 @@
     init: function () {
       const saved = Storage.load() || {};
       const s = App.state;
-      currentLang = detectLanguage(saved.lang, gameData, window.location.hostname);
+      currentLang = detectLanguage(saved.lang, gameData, window.location.hostname, browserLanguages());
       s.units = scavengeUnits();
       s.settings = mergeSettings(defaultSettings(s.units), saved.settings);
       s.profiles = saved.profiles && typeof saved.profiles === 'object' ? saved.profiles : {};
@@ -1878,7 +1891,7 @@
 
   if (!isMassScavengeScreen()) {
     const saved = Storage.load() || {};
-    currentLang = detectLanguage(saved.lang, gameData, window.location.hostname);
+    currentLang = detectLanguage(saved.lang, gameData, window.location.hostname, browserLanguages());
     if (window.UI && typeof window.UI.InfoMessage === 'function') window.UI.InfoMessage(t('redirecting'));
     window.location.href = massUrl();
     return;
