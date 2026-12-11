@@ -1251,23 +1251,33 @@
     };
   }
 
+  // Saved values are untrusted (older versions, other worlds, hand edits):
+  // only known keys are read, and a missing or invalid value keeps the default.
+  const toBool = function (v) { return !!v; };
+  const toCount = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
+
+  function mergeKnownKeys(target, saved, convert) {
+    if (!saved) return;
+    Object.keys(target).forEach(function (key) {
+      if (saved[key] !== undefined) target[key] = convert(saved[key]);
+    });
+  }
+
+  function oneOf(list, value, fallback) {
+    return list.indexOf(value) !== -1 ? value : fallback;
+  }
+
   function mergeSettings(base, saved) {
-    if (!saved) return base;
     const out = JSON.parse(JSON.stringify(base));
+    if (!saved) return out;
     if (saved.seconds > 0) out.seconds = Number(saved.seconds);
-    if (saved.units) Object.keys(out.units).forEach(function (u) {
-      if (saved.units[u] !== undefined) out.units[u] = !!saved.units[u];
-    });
-    if (saved.reserve) Object.keys(out.reserve).forEach(function (u) {
-      if (saved.reserve[u] !== undefined) out.reserve[u] = Math.max(0, Math.floor(Number(saved.reserve[u]) || 0));
-    });
+    mergeKnownKeys(out.units, saved.units, toBool);
+    mergeKnownKeys(out.reserve, saved.reserve, toCount);
+    mergeKnownKeys(out.options, saved.options, toBool);
     if (typeof saved.villageReserveText === 'string') out.villageReserveText = saved.villageReserveText;
     if (saved.neverKnight !== undefined) out.neverKnight = !!saved.neverKnight;
-    if (saved.options) OPTION_IDS.forEach(function (id) {
-      if (saved.options[id] !== undefined) out.options[id] = !!saved.options[id];
-    });
-    if (PRIORITIES.indexOf(saved.priority) !== -1) out.priority = saved.priority;
-    if (SPLIT_MODES.indexOf(saved.split) !== -1) out.split = saved.split;
+    out.priority = oneOf(PRIORITIES, saved.priority, out.priority);
+    out.split = oneOf(SPLIT_MODES, saved.split, out.split);
     return out;
   }
 
