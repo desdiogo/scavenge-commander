@@ -335,6 +335,21 @@
       return total > 0 ? total : null;
     },
 
+    /**
+     * Shortest time (seconds) in which any of the enabled options can run at all:
+     * below duration_initial_seconds × duration_factor no carry fits. null if unknown.
+     */
+    minDuration: function (optionBases, enabledOptions) {
+      let min = null;
+      Object.keys(optionBases || {}).forEach(function (id) {
+        if (enabledOptions && !enabledOptions[id]) return;
+        const base = optionBases[id];
+        const seconds = Math.ceil(base.duration_initial_seconds * base.duration_factor);
+        if (seconds > 0 && (min === null || seconds < min)) min = seconds;
+      });
+      return min;
+    },
+
     formatHhMm: function (seconds) {
       const h = Math.floor(seconds / 3600);
       const m = Math.floor((seconds % 3600) / 60);
