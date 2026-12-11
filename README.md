@@ -241,7 +241,7 @@ Profiles only fill in settings. To send, you still click **Calculate** and then 
 - When everything is sent, the button is replaced by *All batches have been sent*. If the game refused some squads, the panel says how many.
 - If a batch fails, the rest are **blocked** and the button disappears. Click **Calculate** again to build a new plan from fresh data.
 - If you change **any setting** after calculating, the button disappears until you calculate again. That way an old plan is never sent.
-- It also shows how many villages were skipped and why: no available troops, no rally point, or no free option.
+- It also shows how many villages were skipped and why: no available troops, less than 10 population to send, no rally point, or no free option.
 - **Show preview** opens a table with, per village: the troops for each option, total carry, estimated loot and return time. Locked and running options are marked. With many villages, the table scrolls inside a box (about 400 px tall) and its header stays visible.
 
 ## How the calculation works
@@ -257,9 +257,10 @@ For each village:
 4. **Filling:** options are filled from the one that brings the most to the one that brings the least (4 → 3 → 2 → 1), in the chosen priority order.
    - *All return together:* the script finds the shortest time (never more than the chosen one) at which the free options together can carry all available troops, and each option gets its maximum carry for that time. Units that didn't fit (whole units only) go into any room left up to the chosen time.
    - *Most loot:* each option gets troops up to its maximum carry for the chosen time.
-5. **Always rounded down:** no scavenge exceeds the time.
-6. **Unit carry:** comes from the game and is multiplied by the **village carry factor** (`unit_carry_factor`), which changes with paladin skills, for example.
-7. **Estimated loot** = carry × the option's loot factor, split into three equal parts for each squad, like the game does. When it doesn't divide evenly, the extra 1 or 2 goes to iron (and clay). For example, 40 → 13 wood, 13 clay, 14 iron. It is an estimate.
+5. **At least 10 population per squad:** the game refuses smaller squads (e.g. 10 spear fighters, 3 light cavalry, 2 heavy cavalry or 1 paladin). If a squad would be smaller, the script stops using the option that brings the least and splits the troops again between the better ones. A village with less than 10 population to send is skipped.
+6. **Always rounded down:** no scavenge exceeds the time.
+7. **Unit carry:** comes from the game and is multiplied by the **village carry factor** (`unit_carry_factor`), which changes with paladin skills, for example.
+8. **Estimated loot** = carry × the option's loot factor, split into three equal parts for each squad, like the game does. When it doesn't divide evenly, the extra 1 or 2 goes to iron (and clay). For example, 40 → 13 wood, 13 clay, 14 iron. It is an estimate.
 
 ## Differences from Mass Scavenging
 

@@ -241,7 +241,7 @@ Os perfis só preenchem as configurações. Para enviar, você ainda precisa cli
 - Quando tudo foi enviado, o botão dá lugar a *Todos os lotes foram enviados*. Se o jogo recusou alguns envios, o painel diz quantos.
 - Se um lote falhar, os outros ficam **bloqueados** e o botão some. Clique em **Calcular** de novo para gerar um plano novo com os dados atualizados.
 - Se você mudar **qualquer configuração** depois de calcular, o botão some até você calcular de novo. Assim nunca é enviado um plano antigo.
-- Também aparecem a quantidade de aldeias ignoradas e o motivo: sem tropas disponíveis, sem praça de reunião ou sem opção livre.
+- Também aparecem a quantidade de aldeias ignoradas e o motivo: sem tropas disponíveis, menos de 10 de população para enviar, sem praça de reunião ou sem opção livre.
 - **Mostrar prévia** abre uma tabela com, por aldeia: as tropas de cada opção, a carga total, o saque estimado e o horário de retorno. As opções bloqueadas e em andamento aparecem marcadas. Com muitas aldeias, a tabela rola dentro de uma caixa (cerca de 400 px de altura) e o cabeçalho continua visível.
 
 ## Como o cálculo funciona
@@ -257,9 +257,10 @@ Para cada aldeia:
 4. **Preenchimento:** as opções são preenchidas da que rende mais para a que rende menos (4 → 3 → 2 → 1), na ordem da prioridade escolhida.
    - *Todas voltam juntas:* o script acha o menor tempo (nunca maior que o escolhido) em que as opções livres, juntas, carregam todas as tropas disponíveis, e cada opção recebe a carga máxima para esse tempo. Unidades que não couberam (só unidades inteiras) vão para o espaço que sobra até o tempo escolhido.
    - *Maior saque:* cada opção recebe tropas até a carga máxima para o tempo escolhido.
-5. **Arredondamento sempre para baixo:** nenhuma coleta passa do tempo.
-6. **Carga das unidades:** vem do jogo e é multiplicada pelo **fator de carga da aldeia** (`unit_carry_factor`), que muda com as habilidades dos paladinos, por exemplo.
-7. **Saque estimado** = carga × fator de saque da opção, dividido em três partes iguais para cada envio, como o jogo faz. Quando a divisão não é exata, a sobra de 1 ou 2 vai para o ferro (e a argila). Exemplo: 40 → 13 de madeira, 13 de argila e 14 de ferro. É uma estimativa.
+5. **Pelo menos 10 de população por envio:** o jogo recusa envios menores (por exemplo, 10 lanceiros, 3 cavalarias leves, 2 cavalarias pesadas ou 1 paladino). Se um envio ficaria menor, o script deixa de usar a opção que rende menos e divide as tropas de novo entre as melhores. Uma aldeia com menos de 10 de população para enviar é ignorada.
+6. **Arredondamento sempre para baixo:** nenhuma coleta passa do tempo.
+7. **Carga das unidades:** vem do jogo e é multiplicada pelo **fator de carga da aldeia** (`unit_carry_factor`), que muda com as habilidades dos paladinos, por exemplo.
+8. **Saque estimado** = carga × fator de saque da opção, dividido em três partes iguais para cada envio, como o jogo faz. Quando a divisão não é exata, a sobra de 1 ou 2 vai para o ferro (e a argila). Exemplo: 40 → 13 de madeira, 13 de argila e 14 de ferro. É uma estimativa.
 
 ## Diferenças em relação ao Mass Scavenging
 
