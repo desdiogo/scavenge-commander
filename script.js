@@ -111,7 +111,9 @@
       priorityProportional: 'Proporcional',
       villageReserveTitle: 'Reserva por aldeia',
       villageReserveHelp: 'Uma aldeia por linha. Ex.: 500|500 spear=1000 sword=200',
-      invalidLines: 'Linhas ignoradas (formato inválido): {lines}',
+      reserveBadCoord: 'Linha {line} ignorada: comece com a coordenada da aldeia. Ex.: 500|500 spear=1000',
+      reserveBadToken: 'Linha {line} ignorada: "{token}" não está no formato unidade=quantidade. Ex.: spear=1000',
+      reserveBadUnit: 'Linha {line} ignorada: a unidade "{unit}" não existe neste mundo. Use: {units}',
       profilesTitle: 'Perfis salvos',
       profileName: 'Nome do perfil',
       save: 'Salvar',
@@ -213,7 +215,9 @@
       priorityProportional: 'Proportional',
       villageReserveTitle: 'Per-village reserve',
       villageReserveHelp: 'One village per line. E.g. 500|500 spear=1000 sword=200',
-      invalidLines: 'Ignored lines (invalid format): {lines}',
+      reserveBadCoord: 'Line {line} ignored: start with the village coordinate. E.g. 500|500 spear=1000',
+      reserveBadToken: 'Line {line} ignored: "{token}" is not in the unit=amount format. E.g. spear=1000',
+      reserveBadUnit: 'Line {line} ignored: the unit "{unit}" does not exist in this world. Use: {units}',
       profilesTitle: 'Saved profiles',
       profileName: 'Profile name',
       save: 'Save',
@@ -383,27 +387,39 @@
      * Parses per-village reserve rules, one per line: "500|500 spear=1000 sword=200".
      * Returns { rules: { "500|500": { spear: 1000 } }, errors: [lineNumber, ...] }.
      */
+    /**
+     * Parses the per-village reserve text. Invalid lines are skipped whole.
+     * errors: line numbers; problems: { line, reason: 'coord'|'token'|'unit', token? }.
+     */
     parseReserveRules: function (text, unitKeys) {
       const rules = {};
       const errors = [];
+      const problems = [];
       String(text || '').split(/\r?\n/).forEach(function (rawLine, index) {
         const line = rawLine.trim();
         if (!line || line.charAt(0) === '#') return;
         const m = /^(\d{1,3})\s*\|\s*(\d{1,3})\s+(.+)$/.exec(line);
-        if (!m) { errors.push(index + 1); return; }
+        if (!m) {
+          errors.push(index + 1);
+          problems.push({ line: index + 1, reason: 'coord' });
+          return;
+        }
         const coord = Number(m[1]) + '|' + Number(m[2]);
         const tokens = m[3].replace(/\s*([=:])\s*/g, '$1').split(/[\s,;]+/).filter(Boolean);
         const rule = {};
-        let valid = tokens.length > 0;
+        let problem = null;
         tokens.forEach(function (token) {
+          if (problem) return;
           const tm = /^([a-z_]+)\s*[=:]\s*(\d+)$/i.exec(token);
-          if (!tm || unitKeys.indexOf(tm[1].toLowerCase()) === -1) { valid = false; return; }
-          rule[tm[1].toLowerCase()] = Number(tm[2]);
+          if (!tm) { problem = { line: index + 1, reason: 'token', token: token }; return; }
+          const unit = tm[1].toLowerCase();
+          if (unitKeys.indexOf(unit) === -1) { problem = { line: index + 1, reason: 'unit', token: unit }; return; }
+          rule[unit] = Number(tm[2]);
         });
-        if (!valid) { errors.push(index + 1); return; }
+        if (problem) { errors.push(index + 1); problems.push(problem); return; }
         rules[coord] = Object.assign(rules[coord] || {}, rule);
       });
-      return { rules: rules, errors: errors };
+      return { rules: rules, errors: errors, problems: problems };
     },
 
     /** Troops that may be sent from a village: home minus reserve, enabled units only. */
@@ -1716,7 +1732,12 @@
     validateReserveText: function () {
       const st = App.state.settings;
       const parsed = Core.parseReserveRules(st.villageReserveText, App.state.units);
-      const message = parsed.errors.length ? t('invalidLines', { lines: parsed.errors.join(', ') }) : '';
+      const units = App.state.units.join(', ');
+      const message = parsed.problems.map(function (pr) {
+        if (pr.reason === 'unit') return t('reserveBadUnit', { line: pr.line, unit: pr.token, units: units });
+        if (pr.reason === 'token') return t('reserveBadToken', { line: pr.line, token: pr.token });
+        return t('reserveBadCoord', { line: pr.line });
+      }).join('\n');
       setVisible(App.setText('.sc-reserve-error', message), !!message);
       return parsed;
     },
@@ -2167,6 +2188,7 @@
         p + ' .sc-batch-progress { margin: 4px 0 8px; }',
         p + ' .sc-send { font-size: 110%; padding: 4px 12px; }',
         p + ' .sc-done { font-weight: bold; }',
+        p + ' .sc-reserve-error { white-space: pre-line; }',
         p + ' .sc-preview { margin-top: 8px; }',
         p + ' .sc-preview-scroll { max-height: 400px; overflow: auto; margin-top: 6px; }',
         p + ' .sc-preview-table { width: 100%; }',
