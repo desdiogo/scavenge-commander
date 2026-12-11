@@ -57,14 +57,14 @@
 
   // Fallback only: carry and costs are read from the game whenever possible.
   const DEFAULT_UNIT_DATA = {
-    spear: { carry: 25, wood: 50, stone: 30, iron: 10 },
-    sword: { carry: 15, wood: 30, stone: 30, iron: 70 },
-    axe: { carry: 10, wood: 60, stone: 30, iron: 40 },
-    archer: { carry: 10, wood: 100, stone: 30, iron: 60 },
-    light: { carry: 80, wood: 125, stone: 100, iron: 250 },
-    marcher: { carry: 50, wood: 250, stone: 100, iron: 150 },
-    heavy: { carry: 50, wood: 200, stone: 150, iron: 600 },
-    knight: { carry: 100, wood: 20, stone: 20, iron: 40 }
+    spear: { carry: 25, pop: 1, wood: 50, stone: 30, iron: 10 },
+    sword: { carry: 15, pop: 1, wood: 30, stone: 30, iron: 70 },
+    axe: { carry: 10, pop: 1, wood: 60, stone: 30, iron: 40 },
+    archer: { carry: 10, pop: 1, wood: 100, stone: 30, iron: 60 },
+    light: { carry: 80, pop: 4, wood: 125, stone: 100, iron: 250 },
+    marcher: { carry: 50, pop: 5, wood: 250, stone: 100, iron: 150 },
+    heavy: { carry: 50, pop: 6, wood: 200, stone: 150, iron: 600 },
+    knight: { carry: 100, pop: 10, wood: 20, stone: 20, iron: 40 }
   };
 
   // ---------------------------------------------------------------------------
@@ -875,11 +875,12 @@
     unitData: function (units, unitsCfg, interfaceData) {
       const out = {};
       units.forEach(function (u) {
-        const def = DEFAULT_UNIT_DATA[u] || { carry: 0, wood: 0, stone: 0, iron: 0 };
+        const def = DEFAULT_UNIT_DATA[u] || { carry: 0, pop: 1, wood: 0, stone: 0, iron: 0 };
         const cfg = (unitsCfg && unitsCfg[u]) || {};
         const itf = (interfaceData && interfaceData[u]) || {};
         out[u] = {
           carry: Number(firstDefined(cfg.carry, itf.carry, def.carry)) || 0,
+          pop: Number(firstDefined(cfg.pop, itf.pop, def.pop)) || 0,
           wood: Number(firstDefined(cfg.wood, def.wood)) || 0,
           stone: Number(firstDefined(cfg.stone, cfg.clay, def.stone)) || 0,
           iron: Number(firstDefined(cfg.iron, def.iron)) || 0
@@ -1034,8 +1035,12 @@
       const out = {};
       Array.prototype.forEach.call(config.children, function (unitEl) {
         const carryEl = unitEl.querySelector('carry');
+        const popEl = unitEl.querySelector('pop');
         const carry = carryEl ? Number(carryEl.textContent) : NaN;
-        if (!isNaN(carry)) out[unitEl.nodeName] = { carry: carry };
+        if (!isNaN(carry)) {
+          out[unitEl.nodeName] = { carry: carry };
+          if (popEl && !isNaN(Number(popEl.textContent))) out[unitEl.nodeName].pop = Number(popEl.textContent);
+        }
       });
       return out;
     });
