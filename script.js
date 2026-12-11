@@ -1258,7 +1258,7 @@
           '</div>' +
         '</div>' +
         '<div class="sc-summary"></div>' +
-        '<p class="sc-note">' + esc(t('manualNote')) + '</p>' +
+        '<div class="sc-note">' + esc(t('manualNote')) + '</div>' +
         '<div class="sc-banner" style="display:none"></div>' +
         '<div class="sc-message"></div>' +
         '<div class="sc-grid">' +
@@ -1406,13 +1406,13 @@
       const s = App.state;
       const $box = App.$root.find('.sc-batches');
       if (!s.plan || s.planStale) {
-        $box.html(s.planStale ? '<p class="sc-muted">' + esc(t('recalcNeeded')) + '</p>' : '');
+        $box.html(s.planStale ? '<div class=\"sc-muted\">' + esc(t('recalcNeeded')) + '</div>' : '');
         return;
       }
       const plan = s.plan;
       let html = '';
       if (!plan.squads.length) {
-        html += '<p class="sc-muted">' + esc(t('noSquads')) + '</p>';
+        html += '<div class=\"sc-muted\">' + esc(t('noSquads')) + '</div>';
       } else {
         html += '<h4>' + esc(t('batchesTitle')) + '</h4><div class="sc-batch-list">';
         plan.batches.forEach(function (batch, i) {
@@ -1433,9 +1433,9 @@
       }
       const skipped = plan.skipped;
       if (skipped.noTroops || skipped.noRally || skipped.noOptions) {
-        html += '<p class="sc-muted">' + esc(t('skipped', skipped)) + '</p>';
+        html += '<div class=\"sc-muted\">' + esc(t('skipped', skipped)) + '</div>';
       }
-      if (plan.coordMissing) html += '<p class="sc-error">' + esc(t('noCoord', { n: plan.coordMissing })) + '</p>';
+      if (plan.coordMissing) html += '<div class=\"sc-error\">' + esc(t('noCoord', { n: plan.coordMissing })) + '</div>';
       $box.html(html);
     },
 
