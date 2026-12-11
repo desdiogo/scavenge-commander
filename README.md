@@ -128,14 +128,14 @@ These buttons only tick the boxes. The reserve doesn't change and nothing is sen
 
 ### Scavenging options
 
-These are the game's 4 scavenging levels, the same as on the mass scavenging screen (on English servers: Lackadaisical Looters, Humble Haulers, Clever Collectors, Great Gatherers).
+These are the game's 4 scavenging levels, the same as on the mass scavenging screen: **Lackadaisical Looters**, **Humble Haulers**, **Clever Collectors** and **Great Gatherers** (in Portuguese: Pequena Coleta, Média Coleta, Grande Coleta, Extrema Coleta).
 
 | Option | Loot factor | Difference |
 |---|---|---|
-| 1 | 10% of carry | Accepts the most troops for the same time, but brings the least per troop. |
-| 2 | 25% of carry | |
-| 3 | 50% of carry | |
-| 4 | 75% of carry | Brings the most per troop, but accepts less carry for the same time. |
+| 1 – Lackadaisical Looters | 10% of carry | Accepts the most troops for the same time, but brings the least per troop. |
+| 2 – Humble Haulers | 25% of carry | |
+| 3 – Clever Collectors | 50% of carry | |
+| 4 – Great Gatherers | 75% of carry | Brings the most per troop, but accepts less carry for the same time. |
 
 The factors shown are the game's defaults. The script uses whatever values the page provides.
 
@@ -277,7 +277,7 @@ The language is picked like this:
 3. otherwise, your browser language (useful on the beta world ZZ1, whose game is in English);
 4. otherwise, English.
 
-Scavenging option names come from the game, so they appear in the server's language.
+Scavenging option names follow the panel language, even on a server in another language (such as ZZ1, in English).
 
 Want another language? Translations are a single dictionary inside `script.js`. See section 8 of [`CLAUDE.md`](CLAUDE.md).
 

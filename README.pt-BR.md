@@ -128,14 +128,14 @@ Esses botões só marcam as caixas. A reserva não muda e nada é enviado.
 
 ### Opções de coleta
 
-São os 4 níveis de coleta do jogo, os mesmos da tela de coleta em massa (no servidor em inglês: Lackadaisical Looters, Humble Haulers, Clever Collectors, Great Gatherers).
+São os 4 níveis de coleta do jogo, os mesmos da tela de coleta em massa: **Pequena Coleta**, **Média Coleta**, **Grande Coleta** e **Extrema Coleta** (em inglês: Lackadaisical Looters, Humble Haulers, Clever Collectors, Great Gatherers).
 
 | Opção | Fator de saque | Diferença |
 |---|---|---|
-| 1 | 10% da carga | A que mais aceita tropas para o mesmo tempo, mas é a que rende menos por tropa. |
-| 2 | 25% da carga | |
-| 3 | 50% da carga | |
-| 4 | 75% da carga | Rende mais por tropa, mas aceita menos carga no mesmo tempo. |
+| 1 – Pequena Coleta | 10% da carga | A que mais aceita tropas para o mesmo tempo, mas é a que rende menos por tropa. |
+| 2 – Média Coleta | 25% da carga | |
+| 3 – Grande Coleta | 50% da carga | |
+| 4 – Extrema Coleta | 75% da carga | Rende mais por tropa, mas aceita menos carga no mesmo tempo. |
 
 Os fatores mostrados são os padrão do jogo. O script usa os valores que a página informar.
 
@@ -277,7 +277,7 @@ O idioma é escolhido assim:
 3. senão, o idioma do seu navegador (útil no mundo beta ZZ1, que usa o jogo em inglês);
 4. senão, inglês.
 
-Os nomes das opções de coleta vêm do jogo, então aparecem no idioma do servidor.
+Os nomes das opções de coleta seguem o idioma do painel, mesmo num servidor de outro idioma (como o ZZ1, em inglês).
 
 Quer outro idioma? As traduções ficam num único dicionário dentro do `script.js`. Veja a seção 8 do [`CLAUDE.md`](CLAUDE.md).
 
