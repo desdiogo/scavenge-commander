@@ -137,6 +137,7 @@
       squads: 'Envios',
       batches: 'Lotes',
       noSquads: 'Nenhum envio possível com essas configurações.',
+      noVillages: 'Nenhuma aldeia encontrada neste grupo. Escolha outro grupo na tela de coleta em massa e clique em Calcular de novo.',
       skipped: 'Aldeias ignoradas: {noTroops} sem tropas disponíveis, {tooFew} com menos de 10 de população para enviar, {noRally} sem praça de reunião, {noOptions} sem opção livre.',
       noCoord: 'Sem coordenada conhecida: reserva por aldeia não aplicada em {n} aldeia(s).',
       batchesTitle: 'Envio (um clique por lote)',
@@ -241,6 +242,7 @@
       squads: 'Squads',
       batches: 'Batches',
       noSquads: 'No squad can be sent with these settings.',
+      noVillages: 'No villages found in this group. Pick another group on the mass scavenging screen and click Calculate again.',
       skipped: 'Skipped villages: {noTroops} without available troops, {tooFew} with less than 10 population to send, {noRally} without rally point, {noOptions} without a free option.',
       noCoord: 'Unknown coordinates: per-village reserve not applied to {n} village(s).',
       batchesTitle: 'Send (one click per batch)',
@@ -631,6 +633,7 @@
 
     buildPlan: function (villages, ctx) {
       const plan = {
+        villagesRead: villages.length,
         villages: [], squads: [], batches: [],
         totals: { wood: 0, clay: 0, iron: 0, loot: 0 },
         lastReturn: null,
@@ -1599,7 +1602,9 @@
       }
       const plan = s.plan;
       let html = '';
-      if (!plan.squads.length) {
+      if (!plan.villagesRead) {
+        html += '<div class="sc-muted">' + esc(t('noVillages')) + '</div>';
+      } else if (!plan.squads.length) {
         html += '<div class="sc-muted">' + esc(t('noSquads')) + '</div>';
       } else {
         const total = plan.batches.length;
@@ -1834,7 +1839,9 @@
         s.timerFromAllPages = true;
         Alerts.setReturns(App.collectReturns(data.villages));
         App.persist();
-        App.setMessage('success', 'calcDone');
+        // "Plan ready" only when there is something to send; otherwise the
+        // reason is shown below the Calculate button.
+        App.setMessage(s.plan.squads.length ? 'success' : null, s.plan.squads.length ? 'calcDone' : null);
       }).catch(function (err) {
         App.handleError(err);
       }).then(function () {
