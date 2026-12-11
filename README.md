@@ -190,10 +190,29 @@ Keeps a **different** amount at home in specific villages. Write one village per
 # lines starting with # are ignored
 ```
 
+More examples:
+
+| Line | What it does |
+|---|---|
+| `500\|500 spear=1000 sword=200` | In village 500\|500, keeps 1,000 spear and 200 sword. |
+| `501\|498 light=300` | In 501\|498, keeps 300 light cavalry. Other units follow the global reserve. |
+| `502\|497 spear=0` | In 502\|497, all spear may go, even with a global spear reserve. |
+| `503\|500 spear:500, axe:2000; light:100` | `:` instead of `=`, and commas or semicolons as separators, also work. |
+| `504\|501 Spear = 800` | Spaces around `=` and upper case also work. |
+| `505\|502 archer=300 marcher=50` | Archers and mounted archers: **only on worlds with archers**. |
+
 - For the units on the line, this reserve **replaces** the global reserve. Units not on the line keep the global reserve.
   - Example: with a global reserve of 500 spear and 500 sword and the line `500|500 spear=1000`, village 500|500 keeps 1,000 spear and 500 sword.
 - Accepts `=` or `:` (`spear:1000`) and separates units with spaces, commas or semicolons. Upper or lower case doesn't matter.
-- A line with an error is ignored, and the panel shows its line number.
+- A line with an error is ignored **whole**, and the panel shows the line number and the reason below the box:
+
+  | Message | What to fix |
+  |---|---|
+  | "Line 2 ignored: start with the village coordinate." | The line must start with `xxx\|yyy`. E.g. `spear=500` alone is not valid. |
+  | "Line 2 ignored: "spear1000" is not in the unit=amount format." | The `=` or `:` is missing. Write `spear=1000`. |
+  | "Line 2 ignored: the unit "archer" does not exist in this world. Use: …" | The code is wrong or the unit does not exist on this world. The message lists the valid codes. |
+
+- **Worlds without archers:** `archer` and `marcher` only work on worlds with archers. On other worlds the whole line is ignored, other units included. If you copy your rules from one world to another, remove them.
 - If the script can't find a village's coordinate, the per-village reserve doesn't apply to it. A warning then shows how many villages are affected.
 
 Unit codes:
@@ -208,6 +227,8 @@ Unit codes:
 | `marcher` | Mounted archer | 50 |
 | `heavy` | Heavy cavalry | 50 |
 | `knight` | Paladin | 100 |
+
+The panel's table shows only the units that exist on the world. Use only the codes listed there.
 
 ### Saved profiles
 

@@ -190,10 +190,29 @@ Serve para deixar em casa uma quantidade **diferente** em aldeias específicas. 
 # linhas que começam com # são ignoradas
 ```
 
+Mais exemplos:
+
+| Linha | O que faz |
+|---|---|
+| `500\|500 spear=1000 sword=200` | Na aldeia 500\|500, guarda 1.000 lanceiros e 200 espadachins. |
+| `501\|498 light=300` | Na 501\|498, guarda 300 cavalarias leves. As outras unidades seguem a reserva geral. |
+| `502\|497 spear=0` | Na 502\|497, pode mandar todos os lanceiros, mesmo com reserva geral de lanceiros. |
+| `503\|500 spear:500, axe:2000; light:100` | Também vale `:` no lugar de `=` e separar com vírgula ou ponto e vírgula. |
+| `504\|501 Spear = 800` | Espaços em volta do `=` e maiúsculas também valem. |
+| `505\|502 archer=300 marcher=50` | Arqueiros e arqueiros a cavalo: **só em mundos com arqueiros**. |
+
 - Para as unidades que você colocar na linha, essa reserva **substitui** a reserva geral. As unidades que você não colocar continuam com a reserva geral.
   - Exemplo: com reserva geral de 500 lanceiros e 500 espadachins e a linha `500|500 spear=1000`, a aldeia 500|500 guarda 1.000 lanceiros e 500 espadachins.
 - Aceita `=` ou `:` (`spear:1000`) e separa unidades por espaço, vírgula ou ponto e vírgula. Maiúsculas e minúsculas tanto faz.
-- Uma linha com erro é ignorada, e o painel mostra o número dela.
+- Uma linha com erro é ignorada **inteira**, e o painel mostra embaixo da caixa o número da linha e o motivo:
+
+  | Mensagem | O que corrigir |
+  |---|---|
+  | "Linha 2 ignorada: comece com a coordenada da aldeia." | A linha precisa começar com `xxx\|yyy`. Ex.: `spear=500` sozinho não vale. |
+  | "Linha 2 ignorada: "spear1000" não está no formato unidade=quantidade." | Falta o `=` ou `:`. Escreva `spear=1000`. |
+  | "Linha 2 ignorada: a unidade "archer" não existe neste mundo. Use: …" | O código está errado ou a unidade não existe no mundo. A mensagem lista os códigos que valem. |
+
+- **Mundos sem arqueiros:** `archer` e `marcher` só valem em mundos com arqueiros. Em outro mundo, a linha inteira é ignorada, inclusive as outras unidades dela. Se você copiar suas regras de um mundo para outro, tire essas unidades.
 - Se o script não conseguir descobrir a coordenada de uma aldeia, a reserva por aldeia não vale para ela. Nesse caso aparece um aviso com o número de aldeias afetadas.
 
 Códigos das unidades:
@@ -208,6 +227,8 @@ Códigos das unidades:
 | `marcher` | Arqueiro a cavalo | 50 |
 | `heavy` | Cavalaria pesada | 50 |
 | `knight` | Paladino | 100 |
+
+A tabela do painel mostra só as unidades que existem no mundo. Use apenas os códigos que aparecem nela.
 
 ### Perfis salvos
 
