@@ -148,7 +148,7 @@ The original is published at `https://dsbr.innogamescdn.com/api/script/1284/1864
 
 - **Global reserve per unit**: applies to every village (e.g. keep 500 spear, 500 sword).
 - **Per-village reserve by coordinate**, one rule per line, e.g. `500|500 spear=1000 sword=200`. A per-village rule **replaces** the global reserve for the units it names. Units it does not name keep the global reserve.
-- Parse it permissively (extra spaces OK, case-insensitive unit names). Show which lines are invalid; never throw.
+- Parse it permissively (extra spaces OK, also around `=`/`:`, case-insensitive unit names). An invalid line is skipped whole. Show each invalid line with its reason (no coordinate, bad `unit=amount` token, or a unit that does not exist on this world, listing the valid codes); never throw. Units the world does not have (e.g. `archer` on archer-less worlds) make the line invalid.
 - **Never send paladin** checkbox (default on). `snob` is never sent, no option.
 
 ### 6.3 Unit priority
