@@ -1884,7 +1884,28 @@
     return;
   }
 
-  window.ScavengeCommander = { version: VERSION, destroy: destroy, Core: Core, Parser: Parser };
+  /** Console helper: describes the data found on this page (shapes only, no values). */
+  function debugInfo() {
+    const text = $('script:contains("ScavengeMassScreen")').text();
+    const describe = function (v) {
+      if (Array.isArray(v)) return 'array(' + v.length + ')' + (v.length && v[0] && typeof v[0] === 'object' ? ' of {' + Object.keys(v[0]).slice(0, 12).join(',') + '}' : '');
+      const keys = Object.keys(v);
+      const first = keys.length ? v[keys[0]] : null;
+      return 'object{' + keys.slice(0, 12).join(',') + '}' +
+        (first && typeof first === 'object' ? ' first={' + Object.keys(first).slice(0, 12).join(',') + '}' : '');
+    };
+    const parsed = Parser.parseScreenScript(text);
+    return {
+      scriptLength: text.length,
+      markerAt: text.indexOf('ScavengeMassScreen'),
+      literals: Parser.extractJsonLiterals(text, 0).map(describe),
+      options: parsed && parsed.options ? Object.keys(parsed.options) : null,
+      units: parsed && parsed.units ? Object.keys(parsed.units) : null,
+      villages: parsed ? parsed.villages.length : null
+    };
+  }
+
+  window.ScavengeCommander = { version: VERSION, destroy: destroy, debug: debugInfo, Core: Core, Parser: Parser };
 
   try {
     App.init();
