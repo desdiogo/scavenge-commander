@@ -106,10 +106,10 @@ TribalWars.post('scavenge_api', { ajaxaction: 'send_squads' }, {
 }, onSuccess, onError);
 ```
 
-- **Batches of 50 squads.** Each batch gets its **own button**. One click sends one batch.
+- **Batches of 50 squads.** The panel shows **one send button** that always targets the next pending batch ("Send batch 2 of 6"). One click sends one batch. A progress row shows one square per batch and "x of y sent".
 - `use_premium` is always `false`.
-- After a batch succeeds: disable its button, mark it sent, update the summary. Do **not** auto-send the next batch.
-- After any send, the user must click **Calculate** again before more batches appear if the data may be stale. At minimum, disable remaining buttons if a batch fails.
+- After a batch succeeds: mark it sent and move the button to the next batch. Do **not** auto-send the next batch. Keep the button disabled while sending and for `SEND_COOLDOWN_MS` (1 s) after, so a double click cannot send two batches. That timer only re-enables the button.
+- After any send, the user must click **Calculate** again before more batches appear if the data may be stale. If a batch fails, mark the remaining batches blocked and remove the send button until the next Calculate.
 - Confirm the exact payload shape (field names, `carry_max` semantics, `unit_counts` including zeros or not) against the reference file.
 
 ### 5.5 Confirmed in the reference file
@@ -170,7 +170,7 @@ Applies when the available troops exceed what the time limit allows. It decides 
 
 - Estimated total **wood, clay, iron** for the round.
 - Return time of the **last** scavenge.
-- Number of **villages**, **squads**, and **batches/buttons** to be generated.
+- Number of **villages**, **squads**, and **batches** (clicks needed) to be generated.
 
 ## 7. Distribution algorithm
 
@@ -202,7 +202,7 @@ Keep the algorithm in **pure functions** (no DOM, no globals), so they can be te
 - If the panel already exists, **remove it** (and clear its intervals and event handlers) before building a new one. Running the script twice must never duplicate timers.
 - Use native game classes: `btn`, `btn-disabled`, `table.vis`, `th`, `vis_item`, so the panel matches the game.
 - Own CSS goes in one `<style id="scavenge-commander-style">`, every selector scoped under `#scavenge-commander`.
-- **Calculate** runs a simulation and shows the plan and summary **without sending**. Send buttons only appear after a calculation.
+- **Calculate** runs a simulation and shows the plan and summary **without sending**. The send button only appears after a calculation.
 - A **collapsible preview table**: village, troops per option, carry, loot, return time.
 - Settings persist in `localStorage` under `scavengeCommander_v1`. Wrap every read/write in `try/catch`. Store a `version` field so you can migrate the schema later.
 
@@ -244,6 +244,8 @@ There is no automated test runner. Test on **ZZ1** with the browser DevTools ope
 - [ ] Both languages render with no missing keys.
 
 Pure calculation functions can be checked in the console with hand-made data before testing on the live page.
+
+`ScavengeCommander.setBatchSize(n)` (console only, 1–50, not saved) makes batches smaller so the batch flow can be tested with few villages. The panel shows a test-mode notice while it is active.
 
 ## 12. Commits
 
