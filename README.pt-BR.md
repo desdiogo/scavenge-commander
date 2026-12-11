@@ -261,7 +261,7 @@ Para cada aldeia:
 
 - Cada envio precisa de um clique seu. Nenhum timer, loop ou evento envia, clica ou recarrega nada.
 - As requisições ao jogo, tanto leitura de páginas quanto envios, têm pelo menos **200 ms** de intervalo (no máximo 5 por segundo).
-- Sem bibliotecas ou arquivos externos. Usa só o jQuery que o jogo já carrega.
+- Sem bibliotecas ou arquivos externos. O script é JavaScript puro e usa só as funções do próprio jogo para enviar.
 - As configurações ficam salvas só no seu navegador (`localStorage`, chave `scavengeCommander_v1`).
 
 ## Idiomas

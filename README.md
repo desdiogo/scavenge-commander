@@ -261,7 +261,7 @@ For each village:
 
 - Every send needs a click from you. No timer, loop or event sends, clicks or reloads anything.
 - Requests to the game, both page reads and sends, are at least **200 ms** apart (at most 5 per second).
-- No external libraries or files. It only uses the jQuery the game already loads.
+- No external libraries or files. The script is plain JavaScript and uses only the game's own functions to send.
 - Settings are stored only in your browser (`localStorage`, key `scavengeCommander_v1`).
 
 ## Languages
