@@ -121,7 +121,7 @@
       wood: 'Madeira',
       clay: 'Argila',
       iron: 'Ferro',
-      lastReturn: 'Última volta',
+      lastReturn: 'Tudo volta às',
       villages: 'Aldeias',
       squads: 'Envios',
       batches: 'Lotes',
@@ -227,7 +227,7 @@
       wood: 'Wood',
       clay: 'Clay',
       iron: 'Iron',
-      lastReturn: 'Last return',
+      lastReturn: 'All back at',
       villages: 'Villages',
       squads: 'Squads',
       batches: 'Batches',
@@ -1477,15 +1477,15 @@
     renderSummary: function () {
       const plan = App.state.plan;
       if (!plan) { App.setHtml('.sc-summary', '<span class="sc-muted">' + esc(t('summaryEmpty')) + '</span>'); return; }
-      const item = function (label, value, icon) {
+      const item = function (label, value, icon, noColon) {
         return '<span class="sc-sum-item">' + (icon ? '<span class="icon header ' + icon + '"></span> ' : '') +
-          '<b>' + esc(label) + ':</b> ' + esc(value) + '</span>';
+          '<b>' + esc(label) + (noColon ? '' : ':') + '</b> ' + esc(value) + '</span>';
       };
       App.setHtml('.sc-summary',
         item(t('wood'), fmtNum(plan.totals.wood), 'wood') +
         item(t('clay'), fmtNum(plan.totals.clay), 'stone') +
         item(t('iron'), fmtNum(plan.totals.iron), 'iron') +
-        item(t('lastReturn'), plan.lastReturn ? Clock.format(plan.lastReturn) : '—') +
+        item(t('lastReturn'), plan.lastReturn ? Clock.format(plan.lastReturn) : '—', null, true) +
         item(t('villages'), fmtNum(plan.villages.length)) +
         item(t('squads'), fmtNum(plan.squads.length)) +
         item(t('batches'), fmtNum(plan.batches.length))
