@@ -5,7 +5,7 @@
  * Inspired by Mass Scavenging by Sophie "Shinko to Kuma"
  * Description: Calculates and shows an optimized mass-scavenging plan for
  *   Tribal Wars (time presets, troop profiles, safety reserve, unit priority,
- *   return timer with sound/title alerts and a round summary).
+ *   return timer with banner/title alerts and a round summary).
  *   Nothing is automatic: the player sends each batch with one click.
  *
  * Quick bar:
@@ -164,9 +164,6 @@
       nextReturn: 'Próxima volta',
       noReturns: 'Nenhuma coleta em andamento nas páginas lidas.',
       timerHint: 'Clique em Calcular para atualizar com todas as páginas.',
-      soundOn: 'Som ao voltar uma coleta',
-      testSound: 'Testar som',
-      soundUnsupported: 'Seu navegador não suporta Web Audio.',
       returnedAlert: '{n} coleta(s) voltaram!',
       titleAlert: 'Coleta voltou',
       dismiss: 'OK',
@@ -275,9 +272,6 @@
       nextReturn: 'Next return',
       noReturns: 'No scavenging running in the pages read.',
       timerHint: 'Click Calculate to refresh with every page.',
-      soundOn: 'Sound when a scavenge returns',
-      testSound: 'Test sound',
-      soundUnsupported: 'Your browser does not support Web Audio.',
       returnedAlert: '{n} scavenge(s) returned!',
       titleAlert: 'Scavenge returned',
       dismiss: 'OK',
@@ -1105,13 +1099,12 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
   // ---------------------------------------------------------------------------
-  // Alerts (inform only: countdown, sound, tab title — never game actions)
+  // Alerts (inform only: countdown, banner, tab title — never game actions)
   // ---------------------------------------------------------------------------
 
   const Alerts = {
     returns: [], // { key, villageName, coord, optionId, time, alerted }
     timerId: null,
-    audioCtx: null,
     originalTitle: document.title,
     titleActive: false,
 
@@ -1152,40 +1145,10 @@
         if (!r.alerted && r.time <= now) { r.alerted = true; returned++; }
       });
       if (returned > 0) {
-        if (App.state.sound) Alerts.beep();
         Alerts.showTitle();
         App.showReturnBanner(returned);
       }
       App.renderTimer();
-    },
-
-    ensureAudio: function () {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      if (!Alerts.audioCtx) Alerts.audioCtx = new AC();
-      if (Alerts.audioCtx.state === 'suspended') Alerts.audioCtx.resume();
-      return Alerts.audioCtx;
-    },
-
-    beep: function () {
-      const ctx = Alerts.ensureAudio();
-      if (!ctx) return false;
-      const start = ctx.currentTime + 0.02;
-      [880, 1175, 1568].forEach(function (freq, i) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const t0 = start + i * 0.18;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, t0);
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t0);
-        osc.stop(t0 + 0.17);
-      });
-      return true;
     },
 
     showTitle: function () {
@@ -1202,10 +1165,6 @@
     destroy: function () {
       Alerts.stop();
       Alerts.clearTitle();
-      if (Alerts.audioCtx && typeof Alerts.audioCtx.close === 'function') {
-        try { Alerts.audioCtx.close(); } catch (e) { /* ignore */ }
-      }
-      Alerts.audioCtx = null;
     }
   };
 
@@ -1308,7 +1267,6 @@
       optionBases: {},
       settings: null,
       profiles: {},
-      sound: true,
       plan: null,
       planStale: false,
       batchStatus: [],
@@ -1330,7 +1288,6 @@
       s.units = scavengeUnits();
       s.settings = mergeSettings(defaultSettings(s.units), saved.settings);
       s.profiles = saved.profiles && typeof saved.profiles === 'object' ? saved.profiles : {};
-      s.sound = saved.sound !== undefined ? !!saved.sound : true;
       s.iconBase = App.detectIconBase();
 
       Clock.init();
@@ -1363,7 +1320,7 @@
 
     persist: function () {
       const s = App.state;
-      Storage.save({ lang: currentLang, sound: s.sound, settings: s.settings, profiles: s.profiles });
+      Storage.save({ lang: currentLang, settings: s.settings, profiles: s.profiles });
     },
 
     detectIconBase: function () {
@@ -1525,8 +1482,7 @@
         : '<option value="">' + esc(t('noProfiles')) + '</option>';
 
       return '<table class="vis sc-table"><tr><th>' + esc(t('timerTitle')) + '</th></tr><tr><td class="sc-timer"></td></tr>' +
-        '<tr><td><label><input type="checkbox" class="sc-sound"' + (s.sound ? ' checked' : '') + '> ' + esc(t('soundOn')) + '</label> ' +
-        '<button type="button" class="btn sc-test-sound">' + esc(t('testSound')) + '</button></td></tr></table>' +
+        '</table>' +
 
         '<table class="vis sc-table"><tr><th>' + esc(t('profilesTitle')) + '</th></tr><tr><td>' +
         '<input type="text" class="sc-profile-name" maxlength="40" placeholder="' + esc(t('profileName')) + '"> ' +
@@ -2059,7 +2015,6 @@
       // Any click on the panel counts as "seen": restore the tab title.
       root.addEventListener('click', function () {
         Alerts.clearTitle();
-        if (App.state.sound && Alerts.audioCtx && Alerts.audioCtx.state === 'suspended') Alerts.audioCtx.resume();
       });
 
       on('click', '.sc-close', function (ev) { ev.preventDefault(); destroy(); });
@@ -2109,14 +2064,6 @@
       });
       on('change', '.sc-village-reserve', function () { App.validateReserveText(); });
 
-      on('change', '.sc-sound', function () {
-        App.state.sound = this.checked;
-        if (this.checked) Alerts.ensureAudio();
-        App.persist();
-      });
-      on('click', '.sc-test-sound', function () {
-        if (!Alerts.beep()) App.setMessage('error', 'soundUnsupported');
-      });
       on('click', '.sc-dismiss', function () {
         setVisible(App.setHtml('.sc-banner', ''), false);
         Alerts.clearTitle();
