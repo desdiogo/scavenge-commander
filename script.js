@@ -84,7 +84,8 @@
       unitsTitle: 'Tropas',
       unit: 'Unidade',
       use: 'Usar',
-      globalReserve: 'Reserva (todas as aldeias)',
+      globalReserve: 'Reserva',
+      globalReserveHelp: 'Quantidade que fica em casa em cada aldeia. Para valores diferentes em aldeias específicas, use a Reserva por aldeia.',
       profileAttack: 'Ataque',
       profileDefense: 'Defesa',
       profileAll: 'Todos',
@@ -180,7 +181,8 @@
       unitsTitle: 'Troops',
       unit: 'Unit',
       use: 'Use',
-      globalReserve: 'Reserve (all villages)',
+      globalReserve: 'Reserve',
+      globalReserveHelp: 'How many stay home in every village. For different values in specific villages, use the Per-village reserve.',
       profileAttack: 'Attack',
       profileDefense: 'Defense',
       profileAll: 'All',
@@ -1294,7 +1296,7 @@
         '<button type="button" class="btn sc-troop-profile" data-profile="defense">' + esc(t('profileDefense')) + '</button> ' +
         '<button type="button" class="btn sc-troop-profile" data-profile="all">' + esc(t('profileAll')) + '</button>' +
         '</span></th></tr>' +
-        '<tr><th>' + esc(t('unit')) + '</th><th>' + esc(t('use')) + '</th><th>' + esc(t('globalReserve')) + '</th></tr>';
+        '<tr><th>' + esc(t('unit')) + '</th><th>' + esc(t('use')) + '</th><th title="' + esc(t('globalReserveHelp')) + '">' + esc(t('globalReserve')) + '</th></tr>';
       App.state.units.forEach(function (u) {
         html += '<tr><td class="sc-unit">' + App.unitLabel(u) + '</td>' +
           '<td class="sc-center"><input type="checkbox" class="sc-unit-enabled" data-unit="' + esc(u) + '"' +
