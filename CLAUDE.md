@@ -179,10 +179,13 @@ For each village:
 
 1. `available[u] = home[u] − reserve[u]` (min 0), only for enabled units. Exclude `snob` always, and `knight` if the option is on.
 2. Candidate options: unlocked, not running, enabled by the user.
-3. For each candidate option `o`: `cap[o] = floor(maxCarry_o(T))`.
+3. Pick the target time `t` from the **split mode** (setting `split`, default `together`):
+   - `together`: `t = Core.sharedTime(...)`, the shortest time ≤ `T` at which `Σ maxCarry_o(t)` over the candidate options covers the total carry of `available`. Every option then gets `cap[o] = floor(maxCarry_o(t))`, so they all return at about the same time. When troops exceed the capacity at `T`, `t = T`.
+   - `loot`: `t = T`, `cap[o] = floor(maxCarry_o(T))`.
 4. Fill options in **descending loot factor order (4 → 3 → 2 → 1)**. For each option, take units from the remaining `available` pool following the **priority** mode, up to `cap[o]`:
    - *Highest carry* / *Cheapest*: walk units in priority order and take `min(available[u], floor(remainingCap / carry[u]))` of each.
    - *Proportional*: find the largest fraction `f` of the remaining pool whose carry ≤ `remainingCap`, take `floor(f · available[u])` of each unit, then use any leftover capacity greedily (still rounding down).
+   - In `together` mode, when `t < T`, units left over (whole units did not fit) go into each option's room up to `maxCarry_o(T)`, so the time limit still holds.
 5. Skip any squad with carry 0. Skip villages with no rally point or no available troops.
 6. Each squad's real carry = `Σ count[u] · carry[u]`. Compute its duration with the formula. Return time = now + duration.
 
