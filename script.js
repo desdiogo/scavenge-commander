@@ -30,6 +30,8 @@
   const MIN_REQUEST_GAP_MS = 200; // never more than ~5 requests per second
   const BATCH_SIZE = 50;
   const SEND_COOLDOWN_MS = 1000;
+  // The game refuses a scavenging squad with less than this population.
+  const MIN_SQUAD_POP = 10;
   // World data (interface.php) is read at most once per this period per world.
   // Script Library rule: no world data collection more than once per hour.
   const UNIT_INFO_TTL_MS = 24 * 60 * 60 * 1000;
@@ -133,7 +135,7 @@
       squads: 'Envios',
       batches: 'Lotes',
       noSquads: 'Nenhum envio possível com essas configurações.',
-      skipped: 'Aldeias ignoradas: {noTroops} sem tropas disponíveis, {noRally} sem praça de reunião, {noOptions} sem opção livre.',
+      skipped: 'Aldeias ignoradas: {noTroops} sem tropas disponíveis, {tooFew} com menos de 10 de população para enviar, {noRally} sem praça de reunião, {noOptions} sem opção livre.',
       noCoord: 'Sem coordenada conhecida: reserva por aldeia não aplicada em {n} aldeia(s).',
       batchesTitle: 'Envio (um clique por lote)',
       sendNext: 'Enviar lote {n} de {total} ({count} envios)',
@@ -235,7 +237,7 @@
       squads: 'Squads',
       batches: 'Batches',
       noSquads: 'No squad can be sent with these settings.',
-      skipped: 'Skipped villages: {noTroops} without available troops, {noRally} without rally point, {noOptions} without a free option.',
+      skipped: 'Skipped villages: {noTroops} without available troops, {tooFew} with less than 10 population to send, {noRally} without rally point, {noOptions} without a free option.',
       noCoord: 'Unknown coordinates: per-village reserve not applied to {n} village(s).',
       batchesTitle: 'Send (one click per batch)',
       sendNext: 'Send batch {n} of {total} ({count} squads)',
@@ -493,6 +495,55 @@
       return hi;
     },
 
+    /** Population of a set of unit counts. */
+    squadPop: function (counts, unitData) {
+      let pop = 0;
+      Object.keys(counts).forEach(function (u) {
+        const known = unitData[u] && unitData[u].pop;
+        pop += counts[u] * (known > 0 ? known : ((DEFAULT_UNIT_DATA[u] || {}).pop || 1));
+      });
+      return pop;
+    },
+
+    /**
+     * Splits `pool` (mutated) between the options in `bases` (sorted by loot
+     * factor, best first). Returns one { counts, carry } per option.
+     * 'together': every option gets the carry that makes it last the same
+     * time, the shortest time that still fits all available troops (never more
+     * than ctx.seconds). 'loot': every option is filled up to ctx.seconds.
+     */
+    assignSquads: function (pool, bases, order, unitData, ctx) {
+      let target = ctx.seconds;
+      if (ctx.split === 'together') {
+        let poolCarry = 0;
+        Object.keys(pool).forEach(function (u) { poolCarry += pool[u] * unitData[u].carry; });
+        target = Core.sharedTime(bases, poolCarry, ctx.seconds);
+      }
+
+      const picks = bases.map(function (base) {
+        const squad = Core.fillSquad(pool, Core.maxCarryForTime(base, target), order, unitData, ctx.priority);
+        Object.keys(squad.counts).forEach(function (u) { pool[u] -= squad.counts[u]; });
+        return squad;
+      });
+
+      // Units that did not fit (whole units only) may still fit in the room
+      // left up to ctx.seconds. The time limit is never exceeded.
+      if (target < ctx.seconds) {
+        bases.forEach(function (base, i) {
+          const used = Math.ceil(Core.squadCarry(picks[i].counts, unitData) - 1e-9);
+          const room = Core.maxCarryForTime(base, ctx.seconds) - used;
+          const extra = Core.fillSquad(pool, room, order, unitData, 'carry');
+          if (extra.carry <= 0) return;
+          Object.keys(extra.counts).forEach(function (u) {
+            pool[u] -= extra.counts[u];
+            picks[i].counts[u] = (picks[i].counts[u] || 0) + extra.counts[u];
+          });
+          picks[i].carry = Math.floor(Core.squadCarry(picks[i].counts, unitData) + 1e-9);
+        });
+      }
+      return picks;
+    },
+
     /** Unit data with carry multiplied by the village's carry factor (paladin skills etc.). */
     scaleCarry: function (unitData, factor) {
       const f = factor > 0 ? factor : 1;
@@ -507,7 +558,7 @@
     /**
      * Plans one village.
      * ctx: { units, unitData, enabledUnits, globalReserve, reserveRules, neverKnight, split: 'together'|'loot',
-     *        enabledOptions: {id: bool}, optionBases: {id: base}, seconds, priority, now }
+     *        enabledOptions: {id: bool}, optionBases: {id: base}, seconds, priority, now, minSquadPop? }
      */
     planVillage: function (village, ctx) {
       const result = { village: village, squads: [], skipped: null, coordMissing: false };
@@ -530,42 +581,27 @@
 
       const unitData = Core.scaleCarry(ctx.unitData, village.carryFactor);
       const order = Core.unitOrder(Object.keys(pool), ctx.priority, unitData);
-      const bases = candidates.map(function (o) { return ctx.optionBases[o.id]; });
+      const minPop = ctx.minSquadPop || MIN_SQUAD_POP;
 
-      // 'together': every option gets the carry that makes it last the same
-      // time, the shortest time that still fits all available troops (never
-      // more than ctx.seconds). 'loot': every option is filled up to ctx.seconds.
-      let target = ctx.seconds;
-      if (ctx.split === 'together') {
-        let poolCarry = 0;
-        Object.keys(pool).forEach(function (u) { poolCarry += pool[u] * unitData[u].carry; });
-        target = Core.sharedTime(bases, poolCarry, ctx.seconds);
-      }
-
-      const picks = candidates.map(function (option, i) {
-        const squad = Core.fillSquad(pool, Core.maxCarryForTime(bases[i], target), order, unitData, ctx.priority);
-        Object.keys(squad.counts).forEach(function (u) { pool[u] -= squad.counts[u]; });
-        return squad;
-      });
-
-      // Units that did not fit (whole units only) may still fit in the room
-      // left up to ctx.seconds. The time limit is never exceeded.
-      if (target < ctx.seconds) {
-        candidates.forEach(function (option, i) {
-          const used = Math.ceil(Core.squadCarry(picks[i].counts, unitData) - 1e-9);
-          const room = Core.maxCarryForTime(bases[i], ctx.seconds) - used;
-          const extra = Core.fillSquad(pool, room, order, unitData, 'carry');
-          if (extra.carry <= 0) return;
-          Object.keys(extra.counts).forEach(function (u) {
-            pool[u] -= extra.counts[u];
-            picks[i].counts[u] = (picks[i].counts[u] || 0) + extra.counts[u];
-          });
-          picks[i].carry = Math.floor(Core.squadCarry(picks[i].counts, unitData) + 1e-9);
+      // The game refuses squads below the minimum population. While any squad
+      // is too small, drop the option with the lowest loot factor and split the
+      // troops again between the remaining (better) options.
+      let active = candidates.slice();
+      let picks = [];
+      let work = null;
+      while (active.length) {
+        work = Object.assign({}, pool);
+        picks = Core.assignSquads(work, active.map(function (o) { return ctx.optionBases[o.id]; }), order, unitData, ctx);
+        const small = active.filter(function (o, i) {
+          return picks[i].carry > 0 && Core.squadPop(picks[i].counts, unitData) < minPop;
         });
+        if (!small.length) break;
+        active = active.slice(0, -1);
       }
+      if (!active.length) { result.skipped = 'tooFew'; return result; }
 
-      candidates.forEach(function (option, i) {
-        const base = bases[i];
+      active.forEach(function (option, i) {
+        const base = ctx.optionBases[option.id];
         const squad = picks[i];
         if (squad.carry <= 0) return;
         const duration = Core.durationForCarry(base, squad.carry);
@@ -588,7 +624,7 @@
         villages: [], squads: [], batches: [],
         totals: { wood: 0, clay: 0, iron: 0, loot: 0 },
         lastReturn: null,
-        skipped: { noTroops: 0, noRally: 0, noOptions: 0 },
+        skipped: { noTroops: 0, tooFew: 0, noRally: 0, noOptions: 0 },
         coordMissing: 0
       };
       villages.forEach(function (village) {
@@ -1571,7 +1607,7 @@
         if (refused) html += '<div class="sc-error">' + esc(t('squadsRefused', { n: refused })) + '</div>';
       }
       const skipped = plan.skipped;
-      if (skipped.noTroops || skipped.noRally || skipped.noOptions) {
+      if (skipped.noTroops || skipped.tooFew || skipped.noRally || skipped.noOptions) {
         html += '<div class="sc-muted">' + esc(t('skipped', skipped)) + '</div>';
       }
       if (plan.coordMissing) html += '<div class="sc-error">' + esc(t('noCoord', { n: plan.coordMissing })) + '</div>';
