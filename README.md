@@ -81,7 +81,7 @@ At the top of the panel, refreshed on every **Calculate**. It shows:
 | Item | Meaning |
 |---|---|
 | Wood / Clay / Iron | Estimated total the round will bring, split between the three resources. |
-| Last return | Server time when the last scavenge of the plan returns. |
+| All back at | Server time when the last scavenge of the plan returns, i.e. when every squad is back home. |
 | Villages | How many villages send at least one squad. |
 | Squads | Total squads (one per village and option). |
 | Batches | How many batches the squads are split into (up to 50 squads each), i.e. how many clicks it takes to send everything. |
@@ -253,7 +253,7 @@ For each village:
 | Loot factor | Hard-coded. | Read from the page, with the defaults as fallback. |
 | Carry limit when sending | None (very high `carry_max`). | The squad's exact carry, an extra guarantee that the time is never exceeded. |
 | Premium | Option to send with Premium Points. | Never uses Premium. |
-| Summary before sending | — | Bar with estimated resources, last return, villages, squads and batches. |
+| Summary before sending | — | Bar with estimated resources, when everything is back, villages, squads and batches. |
 | Preview | Shows the squads of a batch. | Collapsible table with troops, carry, loot and return per village. |
 | Timer and alerts | — | Upcoming returns, countdown, sound and tab title notice. |
 | Saved profiles | Saves one configuration. | Several named profiles (save, load, delete). |

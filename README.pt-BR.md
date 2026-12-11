@@ -81,7 +81,7 @@ Fica no topo do painel e é atualizada a cada **Calcular**. Mostra:
 | Item | O que significa |
 |---|---|
 | Madeira / Argila / Ferro | Estimativa do total que a rodada vai trazer, dividido entre os três recursos. |
-| Última volta | Horário (do servidor) em que a última coleta do plano vai voltar. |
+| Tudo volta às | Horário (do servidor) em que a última coleta do plano volta, ou seja, quando todas as tropas já estão em casa. |
 | Aldeias | Quantas aldeias vão enviar pelo menos uma coleta. |
 | Envios | Total de coletas (uma por aldeia e opção). |
 | Lotes | Em quantos lotes os envios foram divididos (até 50 envios cada), ou seja, quantos cliques são precisos para enviar tudo. |
@@ -253,7 +253,7 @@ Para cada aldeia:
 | Fator de saque | Fixo no código. | Lido da página, com os valores padrão como reserva. |
 | Limite de carga no envio | Sem limite (`carry_max` muito alto). | A carga exata do envio, uma garantia extra de não passar do tempo. |
 | Premium | Tem opção para enviar com Pontos Premium. | Nunca usa Premium. |
-| Resumo antes de enviar | — | Barra com recursos estimados, última volta, aldeias, envios e lotes. |
+| Resumo antes de enviar | — | Barra com recursos estimados, quando tudo volta, aldeias, envios e lotes. |
 | Prévia | Mostra os envios de um lote. | Tabela recolhível com tropas, carga, saque e retorno de cada aldeia. |
 | Cronômetro e alertas | — | Próximos retornos, contagem regressiva, som e aviso no título da aba. |
 | Perfis salvos | Salva uma configuração. | Vários perfis com nome (salvar, carregar, excluir). |
