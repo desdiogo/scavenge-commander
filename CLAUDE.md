@@ -269,3 +269,40 @@ Pure calculation functions can be checked in the console with hand-made data bef
 - jsDelivr is for testing on the beta world (ZZ1) only. It caches `@main`: load a commit hash (`@<sha>`) or purge `https://purge.jsdelivr.net/gh/desdiogo/scavenge-commander@main/script.js`.
 - The mass scavenging screen needs a **Premium Account**. The description must say so.
 - Script Library description (pt-BR) must say clearly: **the script calculates and shows the plan, and the player sends each batch with one click.**
+
+### 13.1 Test-only code
+
+- `main` keeps helpers that exist only for testing on ZZ1, currently `ScavengeCommander.setBatchSize(n)` (smaller batches to test with few villages).
+- Every piece of test-only code is marked, so it can be removed mechanically:
+  - a block between `// test-only: begin` and `// test-only: end`, or
+  - a single line ending with `// test-only`.
+- New test-only code must use the same markers. Code outside the markers must keep working when they are removed (no references to removed names).
+
+### 13.2 Submitting a version (branch `release`)
+
+`main` is the development branch (loaded through jsDelivr on ZZ1). The code sent to the Script Library comes from the `release` branch, which is `main` without the test-only code.
+
+First submission:
+
+1. Finish the ZZ1 checklist (section 11) on `main`.
+2. Bump the version on `main`: `chore(release): vX.Y.Z` (header + `VERSION`).
+3. Create the branch: `git switch -c release`.
+4. Remove the test-only code:
+   ```sh
+   sed -i -e '/\/\/ test-only: begin/,/\/\/ test-only: end/d' -e '/\/\/ test-only$/d' script.js
+   ```
+5. Check it:
+   - `grep -n "test-only\|setBatchSize\|testBatchSize" script.js` finds nothing.
+   - `node --check script.js` passes.
+   - Load it once on ZZ1 (jsDelivr `@<release commit sha>`): panel opens, Calculate and one send work, no console errors.
+6. Commit: `chore(release): remove test-only code`.
+7. Tag it: `git tag vX.Y.Z` (on `release`).
+8. Paste the contents of `script.js` from `release` into the Script Library submission, with the pt-BR description (section 13).
+9. Push `main`, `release` and the tag only when the user asks.
+
+Later versions:
+
+1. Work and test on `main`, then bump the version there.
+2. `git switch release && git merge main`. The earlier removal stays applied. A conflict only happens if test-only code changed on `main`: keep the `main` side.
+3. Always run step 4 again (new test-only code may have come in with the merge) and commit if anything changed.
+4. Run step 5, tag, and submit the update.
