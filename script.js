@@ -1579,9 +1579,12 @@
       let html = '<button type="button" class="btn sc-toggle-preview">' +
         esc(s.previewOpen ? t('hidePreview') : t('showPreview')) + '</button>';
       if (s.previewOpen) {
-        html += '<table class="vis sc-preview-table"><tr><th>' + esc(t('village')) + '</th>';
+        // Scroll box with a sticky header: the panel stays short with many villages.
+        // tabindex lets keyboard users scroll it.
+        html += '<div class="sc-preview-scroll" tabindex="0" role="region" aria-label="' + esc(t('previewTitle')) + '">' +
+          '<table class="vis sc-preview-table"><thead><tr><th>' + esc(t('village')) + '</th>';
         OPTION_IDS.forEach(function (id) { html += '<th>' + esc(App.optionLabel(id)) + '</th>'; });
-        html += '<th>' + esc(t('carry')) + '</th><th>' + esc(t('loot')) + '</th><th>' + esc(t('returnAt')) + '</th></tr>';
+        html += '<th>' + esc(t('carry')) + '</th><th>' + esc(t('loot')) + '</th><th>' + esc(t('returnAt')) + '</th></tr></thead><tbody>';
         s.plan.villages.forEach(function (r, rowIndex) {
           const v = r.village;
           const byOption = {};
@@ -1613,7 +1616,7 @@
           html += '<td>' + esc(fmtNum(carry)) + '</td><td>' + esc(fmtNum(loot)) + '</td><td>' +
             esc(last ? Clock.format(last) : '—') + '</td></tr>';
         });
-        html += '</table>';
+        html += '</tbody></table></div>';
       }
       App.setHtml('.sc-preview', html);
     },
@@ -2121,7 +2124,9 @@
         p + ' .sc-send { font-size: 110%; padding: 4px 12px; }',
         p + ' .sc-done { font-weight: bold; }',
         p + ' .sc-preview { margin-top: 8px; }',
-        p + ' .sc-preview-table { width: 100%; margin-top: 6px; }',
+        p + ' .sc-preview-scroll { max-height: 400px; overflow: auto; margin-top: 6px; }',
+        p + ' .sc-preview-table { width: 100%; }',
+        p + ' .sc-preview-table thead th { position: sticky; top: 0; z-index: 1; }',
         p + ' .sc-preview-table td { vertical-align: top; }',
         p + ' .sc-cell img { width: 14px; height: 14px; vertical-align: middle; }'
       ].join('\n');
