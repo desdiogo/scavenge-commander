@@ -242,7 +242,7 @@ Os perfis só preenchem as configurações. Para enviar, você ainda precisa cli
 - Se um lote falhar, os outros ficam **bloqueados** e o botão some. Clique em **Calcular** de novo para gerar um plano novo com os dados atualizados.
 - Se você mudar **qualquer configuração** depois de calcular, o botão some até você calcular de novo. Assim nunca é enviado um plano antigo.
 - Também aparecem a quantidade de aldeias ignoradas e o motivo: sem tropas disponíveis, sem praça de reunião ou sem opção livre.
-- **Mostrar prévia** abre uma tabela com, por aldeia: as tropas de cada opção, a carga total, o saque estimado e o horário de retorno. As opções bloqueadas e em andamento aparecem marcadas.
+- **Mostrar prévia** abre uma tabela com, por aldeia: as tropas de cada opção, a carga total, o saque estimado e o horário de retorno. As opções bloqueadas e em andamento aparecem marcadas. Com muitas aldeias, a tabela rola dentro de uma caixa (cerca de 400 px de altura) e o cabeçalho continua visível.
 
 ## Como o cálculo funciona
 

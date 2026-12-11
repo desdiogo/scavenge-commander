@@ -242,7 +242,7 @@ Profiles only fill in settings. To send, you still click **Calculate** and then 
 - If a batch fails, the rest are **blocked** and the button disappears. Click **Calculate** again to build a new plan from fresh data.
 - If you change **any setting** after calculating, the button disappears until you calculate again. That way an old plan is never sent.
 - It also shows how many villages were skipped and why: no available troops, no rally point, or no free option.
-- **Show preview** opens a table with, per village: the troops for each option, total carry, estimated loot and return time. Locked and running options are marked.
+- **Show preview** opens a table with, per village: the troops for each option, total carry, estimated loot and return time. Locked and running options are marked. With many villages, the table scrolls inside a box (about 400 px tall) and its header stays visible.
 
 ## How the calculation works
 
