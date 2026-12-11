@@ -1,0 +1,1883 @@
+/*
+ * Scavenge Commander
+ * Version: 1.0.0
+ * Author: desdiogo
+ * Inspirado no Mass Scavenging de Sophie "Shinko to Kuma"
+ * Description: Calculates and shows an optimized mass-scavenging plan for
+ *   Tribal Wars (time presets, troop profiles, safety reserve, unit priority,
+ *   return timer with sound/title alerts and a round summary).
+ *   Nothing is automatic: the player sends each batch with one click.
+ *
+ * Quick bar:
+ *   javascript:$.getScript('https://cdn.jsdelivr.net/gh/desdiogo/scavenge-commander@main/script.js');
+ */
+(function () {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // Constants
+  // ---------------------------------------------------------------------------
+
+  const SCRIPT_NAME = 'Scavenge Commander';
+  const VERSION = '1.0.0';
+  const PANEL_ID = 'scavenge-commander';
+  const STYLE_ID = 'scavenge-commander-style';
+  const STORAGE_KEY = 'scavengeCommander_v1';
+  const STORAGE_VERSION = 1;
+  const EVENT_NS = '.scavengeCommander';
+  const LOG_PREFIX = '[Scavenge Commander]';
+
+  const MIN_REQUEST_GAP_MS = 200; // never more than ~5 requests per second
+  const BATCH_SIZE = 50;
+  const UPCOMING_LIST_SIZE = 10;
+  const OPTION_IDS = [1, 2, 3, 4];
+
+  // Units that can never scavenge (or must never be sent).
+  const EXCLUDED_UNITS = ['snob', 'militia', 'spy', 'ram', 'catapult'];
+  const NOBLE_UNIT = 'snob';
+  const PALADIN_UNIT = 'knight';
+
+  const PRESET_HOURS = { short: 2, medium: 4, sleep: 8 };
+
+  const TROOP_PROFILES = {
+    attack: ['axe', 'light', 'marcher'],
+    defense: ['spear', 'sword', 'archer'],
+    all: null // every scavenging unit except the paladin
+  };
+
+  const PRIORITIES = ['carry', 'cheap', 'proportional'];
+
+  // Fallback only, when the page does not send loot_factor for an option.
+  const DEFAULT_LOOT_FACTORS = { 1: 0.10, 2: 0.25, 3: 0.50, 4: 0.75 };
+
+  // Fallback only: carry and costs are read from the game whenever possible.
+  const DEFAULT_UNIT_DATA = {
+    spear: { carry: 25, wood: 50, stone: 30, iron: 10 },
+    sword: { carry: 15, wood: 30, stone: 30, iron: 70 },
+    axe: { carry: 10, wood: 60, stone: 30, iron: 40 },
+    archer: { carry: 10, wood: 100, stone: 30, iron: 60 },
+    light: { carry: 80, wood: 125, stone: 100, iron: 250 },
+    marcher: { carry: 50, wood: 250, stone: 100, iron: 150 },
+    heavy: { carry: 50, wood: 200, stone: 150, iron: 600 },
+    knight: { carry: 100, wood: 20, stone: 20, iron: 40 }
+  };
+
+  // ---------------------------------------------------------------------------
+  // i18n
+  // ---------------------------------------------------------------------------
+
+  const I18N = {
+    'pt-BR': {
+      languageName: 'Português (Brasil)',
+      language: 'Idioma',
+      close: 'Fechar',
+      manualNote: 'Nada é enviado sozinho: o script calcula o plano e você envia cada lote com um clique.',
+      redirecting: 'Abrindo a tela de coleta em massa... Rode o script de novo quando a página carregar.',
+      timeTitle: 'Tempo da coleta',
+      presetShort: 'Ciclo curto (2h)',
+      presetMedium: 'Ciclo médio (4h)',
+      presetSleep: 'Dormir (8h)',
+      customTime: 'Personalizado (hh:mm)',
+      invalidTime: 'Tempo inválido. Use hh:mm (ex.: 03:30).',
+      unitsTitle: 'Tropas',
+      unit: 'Unidade',
+      use: 'Usar',
+      globalReserve: 'Reserva (todas as aldeias)',
+      profileAttack: 'Ataque',
+      profileDefense: 'Defesa',
+      profileAll: 'Todos',
+      neverKnight: 'Nunca enviar o paladino',
+      nobleNote: 'Nobres nunca são enviados.',
+      optionsTitle: 'Opções de coleta',
+      option: 'Opção {n}',
+      priorityTitle: 'Prioridade (quando sobram tropas)',
+      priorityCarry: 'Maior carga primeiro',
+      priorityCheap: 'Mais barato de repor primeiro',
+      priorityProportional: 'Proporcional',
+      villageReserveTitle: 'Reserva por aldeia',
+      villageReserveHelp: 'Uma aldeia por linha. Ex.: 500|500 spear=1000 sword=200',
+      invalidLines: 'Linhas ignoradas (formato inválido): {lines}',
+      profilesTitle: 'Perfis salvos',
+      profileName: 'Nome do perfil',
+      save: 'Salvar',
+      load: 'Carregar',
+      delete: 'Excluir',
+      noProfiles: '(nenhum perfil salvo)',
+      profileSaved: 'Perfil "{name}" salvo.',
+      profileLoaded: 'Perfil "{name}" carregado.',
+      profileDeleted: 'Perfil "{name}" excluído.',
+      profileNameRequired: 'Digite um nome para o perfil.',
+      calculate: 'Calcular',
+      loadingPage: 'Lendo página {n} de {total}...',
+      loadingUnits: 'Lendo dados das unidades...',
+      calcDone: 'Plano calculado. Confira o resumo e envie cada lote quando quiser.',
+      summaryEmpty: 'Clique em Calcular para ver o plano. Nada será enviado.',
+      wood: 'Madeira',
+      clay: 'Argila',
+      iron: 'Ferro',
+      lastReturn: 'Última volta',
+      villages: 'Aldeias',
+      squads: 'Envios',
+      batches: 'Lotes',
+      noSquads: 'Nenhum envio possível com essas configurações.',
+      skipped: 'Aldeias ignoradas: {noTroops} sem tropas disponíveis, {noRally} sem praça de reunião, {noOptions} sem opção livre.',
+      noCoord: 'Sem coordenada conhecida: reserva por aldeia não aplicada em {n} aldeia(s).',
+      batchesTitle: 'Envio (um clique por lote)',
+      sendBatch: 'Enviar lote {n} ({count} envios)',
+      batchSending: 'enviando...',
+      batchSent: 'enviado',
+      batchPartial: 'enviado com {failed} falha(s)',
+      batchFailed: 'falhou',
+      batchBlocked: 'bloqueado',
+      sendFailed: 'Falha ao enviar o lote. Os outros lotes foram bloqueados: clique em Calcular de novo.',
+      recalcNeeded: 'As configurações mudaram. Clique em Calcular de novo para ver os botões de envio.',
+      previewTitle: 'Prévia',
+      showPreview: 'Mostrar prévia',
+      hidePreview: 'Esconder prévia',
+      village: 'Aldeia',
+      carry: 'Carga',
+      loot: 'Saque',
+      returnAt: 'Retorno',
+      locked: 'bloqueada',
+      running: 'em andamento',
+      timerTitle: 'Próximos retornos',
+      nextReturn: 'Próxima volta',
+      noReturns: 'Nenhuma coleta em andamento nas páginas lidas.',
+      timerHint: 'Clique em Calcular para atualizar com todas as páginas.',
+      soundOn: 'Som ao voltar uma coleta',
+      testSound: 'Testar som',
+      soundUnsupported: 'Seu navegador não suporta Web Audio.',
+      returnedAlert: '{n} coleta(s) voltaram!',
+      titleAlert: 'Coleta voltou',
+      dismiss: 'OK',
+      errorData: 'Não foi possível ler os dados da coleta em massa nesta página.',
+      errorBotCheck: 'O jogo pediu a verificação contra bots. Resolva-a e tente de novo.',
+      errorRequest: 'Erro ao carregar a página {n}.',
+      errorGeneric: 'Ocorreu um erro. Veja o console (F12).',
+      units: {
+        spear: 'Lanceiro', sword: 'Espadachim', axe: 'Bárbaro', archer: 'Arqueiro',
+        spy: 'Explorador', light: 'Cavalaria leve', marcher: 'Arqueiro a cavalo',
+        heavy: 'Cavalaria pesada', ram: 'Aríete', catapult: 'Catapulta',
+        knight: 'Paladino', snob: 'Nobre', militia: 'Milícia'
+      }
+    },
+    en: {
+      languageName: 'English',
+      language: 'Language',
+      close: 'Close',
+      manualNote: 'Nothing is sent automatically: the script calculates the plan and you send each batch with one click.',
+      redirecting: 'Opening the mass scavenging screen... Run the script again once the page loads.',
+      timeTitle: 'Scavenging time',
+      presetShort: 'Short cycle (2h)',
+      presetMedium: 'Medium cycle (4h)',
+      presetSleep: 'Sleep (8h)',
+      customTime: 'Custom (hh:mm)',
+      invalidTime: 'Invalid time. Use hh:mm (e.g. 03:30).',
+      unitsTitle: 'Troops',
+      unit: 'Unit',
+      use: 'Use',
+      globalReserve: 'Reserve (all villages)',
+      profileAttack: 'Attack',
+      profileDefense: 'Defense',
+      profileAll: 'All',
+      neverKnight: 'Never send the paladin',
+      nobleNote: 'Noblemen are never sent.',
+      optionsTitle: 'Scavenging options',
+      option: 'Option {n}',
+      priorityTitle: 'Priority (when there are spare troops)',
+      priorityCarry: 'Highest carry first',
+      priorityCheap: 'Cheapest to replace first',
+      priorityProportional: 'Proportional',
+      villageReserveTitle: 'Per-village reserve',
+      villageReserveHelp: 'One village per line. E.g. 500|500 spear=1000 sword=200',
+      invalidLines: 'Ignored lines (invalid format): {lines}',
+      profilesTitle: 'Saved profiles',
+      profileName: 'Profile name',
+      save: 'Save',
+      load: 'Load',
+      delete: 'Delete',
+      noProfiles: '(no saved profiles)',
+      profileSaved: 'Profile "{name}" saved.',
+      profileLoaded: 'Profile "{name}" loaded.',
+      profileDeleted: 'Profile "{name}" deleted.',
+      profileNameRequired: 'Type a name for the profile.',
+      calculate: 'Calculate',
+      loadingPage: 'Reading page {n} of {total}...',
+      loadingUnits: 'Reading unit data...',
+      calcDone: 'Plan ready. Check the summary and send each batch when you want.',
+      summaryEmpty: 'Click Calculate to see the plan. Nothing will be sent.',
+      wood: 'Wood',
+      clay: 'Clay',
+      iron: 'Iron',
+      lastReturn: 'Last return',
+      villages: 'Villages',
+      squads: 'Squads',
+      batches: 'Batches',
+      noSquads: 'No squad can be sent with these settings.',
+      skipped: 'Skipped villages: {noTroops} without available troops, {noRally} without rally point, {noOptions} without a free option.',
+      noCoord: 'Unknown coordinates: per-village reserve not applied to {n} village(s).',
+      batchesTitle: 'Send (one click per batch)',
+      sendBatch: 'Send batch {n} ({count} squads)',
+      batchSending: 'sending...',
+      batchSent: 'sent',
+      batchPartial: 'sent with {failed} failure(s)',
+      batchFailed: 'failed',
+      batchBlocked: 'blocked',
+      sendFailed: 'Sending the batch failed. The other batches were blocked: click Calculate again.',
+      recalcNeeded: 'Settings changed. Click Calculate again to get the send buttons.',
+      previewTitle: 'Preview',
+      showPreview: 'Show preview',
+      hidePreview: 'Hide preview',
+      village: 'Village',
+      carry: 'Carry',
+      loot: 'Loot',
+      returnAt: 'Return',
+      locked: 'locked',
+      running: 'running',
+      timerTitle: 'Upcoming returns',
+      nextReturn: 'Next return',
+      noReturns: 'No scavenging running in the pages read.',
+      timerHint: 'Click Calculate to refresh with every page.',
+      soundOn: 'Sound when a scavenge returns',
+      testSound: 'Test sound',
+      soundUnsupported: 'Your browser does not support Web Audio.',
+      returnedAlert: '{n} scavenge(s) returned!',
+      titleAlert: 'Scavenge returned',
+      dismiss: 'OK',
+      errorData: 'Could not read the mass scavenging data on this page.',
+      errorBotCheck: 'The game is asking for the bot check. Solve it and try again.',
+      errorRequest: 'Error loading page {n}.',
+      errorGeneric: 'Something went wrong. See the console (F12).',
+      units: {
+        spear: 'Spear fighter', sword: 'Swordsman', axe: 'Axeman', archer: 'Archer',
+        spy: 'Scout', light: 'Light cavalry', marcher: 'Mounted archer',
+        heavy: 'Heavy cavalry', ram: 'Ram', catapult: 'Catapult',
+        knight: 'Paladin', snob: 'Nobleman', militia: 'Militia'
+      }
+    }
+  };
+
+  const FALLBACK_LANG = 'en';
+  let currentLang = 'pt-BR';
+
+  function t(key, params) {
+    const dict = I18N[currentLang] || I18N[FALLBACK_LANG];
+    let text = dict[key];
+    if (text === undefined) text = I18N[FALLBACK_LANG][key];
+    if (text === undefined) return key;
+    if (params) {
+      Object.keys(params).forEach(function (name) {
+        text = text.split('{' + name + '}').join(String(params[name]));
+      });
+    }
+    return text;
+  }
+
+  function unitName(unit) {
+    const dict = I18N[currentLang] || I18N[FALLBACK_LANG];
+    return (dict.units && dict.units[unit]) || I18N[FALLBACK_LANG].units[unit] || unit;
+  }
+
+  function detectLanguage(saved, gameData, hostname) {
+    if (saved && I18N[saved]) return saved;
+    const locale = String((gameData && gameData.locale) || '').replace('_', '-').toLowerCase();
+    if (locale.indexOf('pt') === 0) return 'pt-BR';
+    if (/\.com\.br$/i.test(hostname || '')) return 'pt-BR';
+    if (locale.indexOf('en') === 0) return 'en';
+    return FALLBACK_LANG;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Core calculation (pure functions: no DOM, no globals)
+  // ---------------------------------------------------------------------------
+
+  const Core = {
+    /** Duration in seconds of a squad with the given total carry. */
+    durationForCarry: function (base, carry) {
+      if (!(carry > 0)) return 0;
+      const lf = base.loot_factor;
+      return (Math.pow(carry * carry * 100 * lf * lf, base.duration_exponent) +
+        base.duration_initial_seconds) * base.duration_factor;
+    },
+
+    /** Largest integer carry whose duration fits in `seconds`. */
+    maxCarryForTime: function (base, seconds) {
+      const inner = seconds / base.duration_factor - base.duration_initial_seconds;
+      if (!(inner > 0) || !(base.loot_factor > 0)) return 0;
+      const carry = Math.sqrt(Math.pow(inner, 1 / base.duration_exponent) / 100) / base.loot_factor;
+      let result = Math.floor(carry);
+      // Guard against floating point drift: never exceed the chosen time.
+      while (result > 0 && Core.durationForCarry(base, result) > seconds) result--;
+      return result;
+    },
+
+    /** "hh:mm" -> seconds, or null when invalid. */
+    parseTime: function (text) {
+      const m = /^\s*(\d{1,2})\s*:\s*(\d{1,2})\s*$/.exec(String(text || ''));
+      if (!m) return null;
+      const h = Number(m[1]);
+      const min = Number(m[2]);
+      if (min > 59) return null;
+      const total = h * 3600 + min * 60;
+      return total > 0 ? total : null;
+    },
+
+    formatHhMm: function (seconds) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    },
+
+    /**
+     * Parses per-village reserve rules, one per line: "500|500 spear=1000 sword=200".
+     * Returns { rules: { "500|500": { spear: 1000 } }, errors: [lineNumber, ...] }.
+     */
+    parseReserveRules: function (text, unitKeys) {
+      const rules = {};
+      const errors = [];
+      String(text || '').split(/\r?\n/).forEach(function (rawLine, index) {
+        const line = rawLine.trim();
+        if (!line || line.charAt(0) === '#') return;
+        const m = /^(\d{1,3})\s*\|\s*(\d{1,3})\s+(.+)$/.exec(line);
+        if (!m) { errors.push(index + 1); return; }
+        const coord = Number(m[1]) + '|' + Number(m[2]);
+        const tokens = m[3].split(/[\s,;]+/).filter(Boolean);
+        const rule = {};
+        let valid = tokens.length > 0;
+        tokens.forEach(function (token) {
+          const tm = /^([a-z_]+)\s*[=:]\s*(\d+)$/i.exec(token);
+          if (!tm || unitKeys.indexOf(tm[1].toLowerCase()) === -1) { valid = false; return; }
+          rule[tm[1].toLowerCase()] = Number(tm[2]);
+        });
+        if (!valid) { errors.push(index + 1); return; }
+        rules[coord] = Object.assign(rules[coord] || {}, rule);
+      });
+      return { rules: rules, errors: errors };
+    },
+
+    /** Troops that may be sent from a village: home minus reserve, enabled units only. */
+    computeAvailable: function (home, units, enabled, globalReserve, villageRule, neverKnight) {
+      const out = {};
+      units.forEach(function (unit) {
+        if (unit === NOBLE_UNIT) return;
+        if (unit === PALADIN_UNIT && neverKnight) return;
+        if (!enabled[unit]) return;
+        const reserve = villageRule && villageRule[unit] !== undefined
+          ? villageRule[unit]
+          : (Number(globalReserve[unit]) || 0);
+        const count = Math.floor((Number(home[unit]) || 0) - reserve);
+        if (count > 0) out[unit] = count;
+      });
+      return out;
+    },
+
+    /** Order in which units are used to fill a squad. */
+    unitOrder: function (units, priority, unitData) {
+      const list = units.filter(function (u) { return unitData[u] && unitData[u].carry > 0; });
+      if (priority === 'cheap') {
+        const costPerCarry = function (u) {
+          const d = unitData[u];
+          return ((d.wood || 0) + (d.stone || 0) + (d.iron || 0)) / d.carry;
+        };
+        return list.sort(function (a, b) { return costPerCarry(a) - costPerCarry(b) || a.localeCompare(b); });
+      }
+      return list.sort(function (a, b) { return unitData[b].carry - unitData[a].carry || a.localeCompare(b); });
+    },
+
+    /** Picks troops from `pool` for one squad, carry <= cap. Does not mutate `pool`. */
+    fillSquad: function (pool, cap, order, unitData, priority) {
+      const counts = {};
+      let remaining = Math.floor(cap);
+      if (remaining <= 0) return { counts: counts, carry: 0 };
+
+      if (priority === 'proportional') {
+        let poolCarry = 0;
+        order.forEach(function (u) { poolCarry += (pool[u] || 0) * unitData[u].carry; });
+        if (poolCarry > 0) {
+          const fraction = Math.min(1, remaining / poolCarry);
+          order.forEach(function (u) {
+            const c = unitData[u].carry;
+            let n = Math.floor((pool[u] || 0) * fraction);
+            while (n > 0 && n * c > remaining) n--;
+            if (n > 0) { counts[u] = n; remaining -= n * c; }
+          });
+        }
+      }
+
+      // Greedy fill (main step for carry/cheap, leftover capacity for proportional).
+      order.forEach(function (u) {
+        const c = unitData[u].carry;
+        const free = (pool[u] || 0) - (counts[u] || 0);
+        const n = Math.min(free, Math.floor(remaining / c));
+        if (n > 0) { counts[u] = (counts[u] || 0) + n; remaining -= n * c; }
+      });
+
+      // Carry per unit may be fractional (carry factor): round the total down.
+      return { counts: counts, carry: Math.floor(Math.floor(cap) - remaining + 1e-9) };
+    },
+
+    /** Unit data with carry multiplied by the village's carry factor (paladin skills etc.). */
+    scaleCarry: function (unitData, factor) {
+      const f = factor > 0 ? factor : 1;
+      if (f === 1) return unitData;
+      const out = {};
+      Object.keys(unitData).forEach(function (u) {
+        out[u] = Object.assign({}, unitData[u], { carry: unitData[u].carry * f });
+      });
+      return out;
+    },
+
+    /**
+     * Plans one village.
+     * ctx: { units, unitData, enabledUnits, globalReserve, reserveRules, neverKnight,
+     *        enabledOptions: {id: bool}, optionBases: {id: base}, seconds, priority, now }
+     */
+    planVillage: function (village, ctx) {
+      const result = { village: village, squads: [], skipped: null, coordMissing: false };
+      if (!village.hasRallyPoint) { result.skipped = 'noRally'; return result; }
+
+      let rule = null;
+      if (village.coord) rule = ctx.reserveRules[village.coord] || null;
+      else if (Object.keys(ctx.reserveRules).length) result.coordMissing = true;
+
+      const pool = Core.computeAvailable(village.home, ctx.units, ctx.enabledUnits,
+        ctx.globalReserve, rule, ctx.neverKnight);
+      if (!Object.keys(pool).length) { result.skipped = 'noTroops'; return result; }
+
+      const candidates = village.options.filter(function (o) {
+        return !o.locked && !o.running && ctx.enabledOptions[o.id] && ctx.optionBases[o.id];
+      }).sort(function (a, b) {
+        return ctx.optionBases[b.id].loot_factor - ctx.optionBases[a.id].loot_factor;
+      });
+      if (!candidates.length) { result.skipped = 'noOptions'; return result; }
+
+      const unitData = Core.scaleCarry(ctx.unitData, village.carryFactor);
+      const order = Core.unitOrder(Object.keys(pool), ctx.priority, unitData);
+      candidates.forEach(function (option) {
+        const base = ctx.optionBases[option.id];
+        const cap = Core.maxCarryForTime(base, ctx.seconds);
+        const squad = Core.fillSquad(pool, cap, order, unitData, ctx.priority);
+        if (squad.carry <= 0) return;
+        Object.keys(squad.counts).forEach(function (u) { pool[u] -= squad.counts[u]; });
+        const duration = Core.durationForCarry(base, squad.carry);
+        result.squads.push({
+          villageId: village.id,
+          optionId: option.id,
+          counts: squad.counts,
+          carry: squad.carry,
+          loot: Math.floor(squad.carry * base.loot_factor),
+          duration: duration,
+          returnTime: ctx.now + Math.ceil(duration) * 1000
+        });
+      });
+      if (!result.squads.length) result.skipped = 'noTroops';
+      return result;
+    },
+
+    buildPlan: function (villages, ctx) {
+      const plan = {
+        villages: [], squads: [], batches: [],
+        totals: { wood: 0, clay: 0, iron: 0, loot: 0 },
+        lastReturn: null,
+        skipped: { noTroops: 0, noRally: 0, noOptions: 0 },
+        coordMissing: 0
+      };
+      villages.forEach(function (village) {
+        const r = Core.planVillage(village, ctx);
+        if (r.coordMissing) plan.coordMissing++;
+        if (r.squads.length) {
+          plan.villages.push(r);
+          r.squads.forEach(function (s) {
+            plan.squads.push(s);
+            plan.totals.loot += s.loot;
+            if (plan.lastReturn === null || s.returnTime > plan.lastReturn) plan.lastReturn = s.returnTime;
+          });
+        } else if (r.skipped) {
+          plan.skipped[r.skipped]++;
+        }
+      });
+      // Loot is split evenly between the three resources.
+      const each = Math.floor(plan.totals.loot / 3);
+      plan.totals.wood = each;
+      plan.totals.clay = each;
+      plan.totals.iron = each;
+      plan.batches = Core.chunk(plan.squads, BATCH_SIZE);
+      return plan;
+    },
+
+    chunk: function (list, size) {
+      const out = [];
+      for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+      return out;
+    },
+
+    /** Payload entry for TribalWars.post('scavenge_api', send_squads). */
+    toSquadRequest: function (squad, units) {
+      const unitCounts = {};
+      units.forEach(function (u) {
+        if (u === NOBLE_UNIT) return;
+        unitCounts[u] = squad.counts[u] || 0;
+      });
+      return {
+        village_id: squad.villageId,
+        candidate_squad: { unit_counts: unitCounts, carry_max: squad.carry },
+        option_id: squad.optionId,
+        use_premium: false
+      };
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // Game-data parsing (works on any HTML string / Document, never evals)
+  // ---------------------------------------------------------------------------
+
+  const Parser = {
+    /** Index of the bracket closing the one at `start` (strings respected), or -1. */
+    matchBracket: function (src, start) {
+      let depth = 0;
+      let quote = null;
+      let escaped = false;
+      for (let i = start; i < src.length; i++) {
+        const ch = src.charAt(i);
+        if (quote) {
+          if (escaped) escaped = false;
+          else if (ch === '\\') escaped = true;
+          else if (ch === quote) quote = null;
+          continue;
+        }
+        if (ch === '"') { quote = ch; continue; }
+        if (ch === '{' || ch === '[') depth++;
+        else if (ch === '}' || ch === ']') {
+          depth--;
+          if (depth === 0) return i;
+        }
+      }
+      return -1;
+    },
+
+    /** Every outermost JSON object/array literal in `src`, from `start` on. */
+    extractJsonLiterals: function (src, start) {
+      const out = [];
+      let i = start || 0;
+      while (i < src.length) {
+        const ch = src.charAt(i);
+        if (ch === '"' || ch === "'") {
+          // Skip strings outside literals (e.g. JS code around the data).
+          const end = src.indexOf(ch, i + 1);
+          i = end === -1 ? src.length : end + 1;
+          continue;
+        }
+        if (ch === '{' || ch === '[') {
+          const end = Parser.matchBracket(src, i);
+          if (end !== -1) {
+            try {
+              out.push(JSON.parse(src.slice(i, end + 1)));
+              i = end + 1;
+              continue;
+            } catch (e) { /* not JSON: look inside it */ }
+          }
+        }
+        i++;
+      }
+      return out;
+    },
+
+    /** Finds and classifies the JSON data passed to ScavengeMassScreen (by shape, not position). */
+    parseScreenScript: function (scriptText) {
+      const idx = scriptText.indexOf('ScavengeMassScreen');
+      if (idx === -1) return null;
+      const literals = Parser.extractJsonLiterals(scriptText, idx);
+
+      const found = { options: null, units: null, villages: null };
+      literals.forEach(function (value) {
+        if (!value || typeof value !== 'object') return;
+        if (Array.isArray(value)) {
+          if (!found.villages && (value.length === 0 || (value[0] && value[0].village_id !== undefined))) {
+            found.villages = value;
+          }
+          return;
+        }
+        const values = Object.keys(value).map(function (k) { return value[k]; });
+        if (!values.length) return;
+        if (!found.options && values.every(function (v) {
+          return v && ((v.base && v.base.duration_exponent !== undefined) || v.duration_exponent !== undefined);
+        })) {
+          found.options = value;
+        } else if (!found.units && values.some(function (v) { return v && typeof v.carry === 'number'; })) {
+          found.units = value;
+        } else if (!found.villages && values[0] && values[0].village_id !== undefined) {
+          found.villages = values;
+        }
+      });
+      return found.villages ? found : null;
+    },
+
+    /** Reads everything we need from a parsed page Document. */
+    parseDocument: function (doc) {
+      if (Parser.isBotCheck(doc.documentElement ? doc.documentElement.innerHTML : '')) {
+        throw new UserError('errorBotCheck');
+      }
+      let data = null;
+      const scripts = doc.getElementsByTagName('script');
+      for (let i = 0; i < scripts.length && !data; i++) {
+        const text = scripts[i].textContent || '';
+        if (text.indexOf('ScavengeMassScreen') !== -1) data = Parser.parseScreenScript(text);
+      }
+      if (!data) return null;
+      const coordMap = Parser.coordMap(doc);
+      return {
+        optionBases: Parser.optionBases(data.options),
+        optionNames: Parser.optionNames(data.options),
+        unitsCfg: data.units || null,
+        villages: data.villages.map(function (raw) { return Parser.normalizeVillage(raw, coordMap); }),
+        pageCount: Parser.pageCount(doc)
+      };
+    },
+
+    isBotCheck: function (html) {
+      return /bot_check|botprotection_quest|id="bot_protect/i.test(html || '');
+    },
+
+    optionBases: function (options) {
+      const out = {};
+      if (!options) return out;
+      Object.keys(options).forEach(function (key) {
+        const o = options[key];
+        const base = (o && o.base) || o;
+        const id = Number(firstDefined(o && o.id, base && base.id, key));
+        const lootFactor = Number(firstDefined(base && base.loot_factor, DEFAULT_LOOT_FACTORS[id]));
+        if (base && base.duration_exponent !== undefined && lootFactor > 0) {
+          out[id] = {
+            loot_factor: lootFactor,
+            duration_exponent: Number(base.duration_exponent),
+            duration_initial_seconds: Number(base.duration_initial_seconds),
+            duration_factor: Number(base.duration_factor)
+          };
+        }
+      });
+      return out;
+    },
+
+    optionNames: function (options) {
+      const out = {};
+      if (!options) return out;
+      Object.keys(options).forEach(function (key) {
+        const o = options[key];
+        const id = Number(firstDefined(o && o.id, o && o.base && o.base.id, key));
+        const name = firstDefined(o && o.name, o && o.base && o.base.name);
+        if (typeof name === 'string' && name) out[id] = name;
+      });
+      return out;
+    },
+
+    normalizeVillage: function (raw, coordMap) {
+      const id = Number(raw.village_id);
+      const name = String(firstDefined(raw.village_name, raw.name, id));
+      let coord = null;
+      if (raw.coord) coord = Parser.coordFromText(String(raw.coord));
+      if (!coord && raw.x !== undefined && raw.y !== undefined) coord = Number(raw.x) + '|' + Number(raw.y);
+      if (!coord) coord = Parser.coordFromText(name);
+      if (!coord && coordMap) coord = coordMap[id] || null;
+
+      const optionsRaw = raw.options || {};
+      const options = Object.keys(optionsRaw).map(function (key) {
+        const o = optionsRaw[key] || {};
+        const squad = o.scavenging_squad || null;
+        return {
+          id: Number(firstDefined(o.base_id, o.option_id, key)),
+          locked: o.is_locked === true,
+          running: !!squad,
+          returnTime: squad ? toMs(firstDefined(squad.return_time, squad.returnTime)) : null
+        };
+      });
+
+      return {
+        id: id,
+        name: name,
+        coord: coord,
+        hasRallyPoint: raw.has_rally_point !== false && raw.has_rally_point !== 0,
+        carryFactor: Number(raw.unit_carry_factor) > 0 ? Number(raw.unit_carry_factor) : 1,
+        home: raw.unit_counts_home || raw.units_home || {},
+        options: options
+      };
+    },
+
+    coordFromText: function (text) {
+      const m = /(\d{1,3})\|(\d{1,3})/.exec(text || '');
+      return m ? Number(m[1]) + '|' + Number(m[2]) : null;
+    },
+
+    /** village id -> "x|y", from the links of the page table. */
+    coordMap: function (doc) {
+      const map = {};
+      const links = doc.querySelectorAll('a[href*="village="]');
+      for (let i = 0; i < links.length; i++) {
+        const m = /[?&]village=(\d+)/.exec(links[i].getAttribute('href') || '');
+        if (!m || map[m[1]]) continue;
+        let coord = Parser.coordFromText(links[i].textContent);
+        if (!coord) {
+          const row = links[i].closest ? links[i].closest('tr') : null;
+          if (row) coord = Parser.coordFromText(row.textContent);
+        }
+        if (coord) map[m[1]] = coord;
+      }
+      return map;
+    },
+
+    /** Number of village pages (1 when there is no pagination). */
+    pageCount: function (doc) {
+      let maxPage = 0;
+      const items = doc.querySelectorAll('.paged-nav-item');
+      for (let i = 0; i < items.length; i++) {
+        const el = items[i];
+        const href = el.getAttribute('href') ||
+          (el.querySelector('a') ? el.querySelector('a').getAttribute('href') : '') || '';
+        const m = /[?&]page=(\d+)/.exec(href);
+        if (m) maxPage = Math.max(maxPage, Number(m[1]));
+      }
+      return maxPage + 1;
+    },
+
+    /** Carry/costs per unit from the page config, interface.php data or defaults. */
+    unitData: function (units, unitsCfg, interfaceData) {
+      const out = {};
+      units.forEach(function (u) {
+        const def = DEFAULT_UNIT_DATA[u] || { carry: 0, wood: 0, stone: 0, iron: 0 };
+        const cfg = (unitsCfg && unitsCfg[u]) || {};
+        const itf = (interfaceData && interfaceData[u]) || {};
+        out[u] = {
+          carry: Number(firstDefined(cfg.carry, itf.carry, def.carry)) || 0,
+          wood: Number(firstDefined(cfg.wood, def.wood)) || 0,
+          stone: Number(firstDefined(cfg.stone, cfg.clay, def.stone)) || 0,
+          iron: Number(firstDefined(cfg.iron, def.iron)) || 0
+        };
+      });
+      return out;
+    }
+  };
+
+  function firstDefined() {
+    for (let i = 0; i < arguments.length; i++) {
+      if (arguments[i] !== undefined && arguments[i] !== null) return arguments[i];
+    }
+    return undefined;
+  }
+
+  /** Unix seconds or ms -> ms. */
+  function toMs(value) {
+    const n = Number(value);
+    if (!n) return null;
+    return n < 1e12 ? n * 1000 : n;
+  }
+
+  function UserError(key, params) {
+    this.key = key;
+    this.params = params;
+    this.message = key;
+  }
+  UserError.prototype = Object.create(Error.prototype);
+
+  // Node (tests): export the pure parts and stop here.
+  if (typeof module === 'object' && module && module.exports && typeof window === 'undefined') {
+    module.exports = { Core: Core, Parser: Parser, I18N: I18N, detectLanguage: detectLanguage };
+    return;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Browser-only from here on
+  // ---------------------------------------------------------------------------
+
+  const $ = window.jQuery;
+  const gameData = window.game_data;
+
+  if (!$ || !gameData) {
+    console.error(LOG_PREFIX, 'Tribal Wars page not detected.');
+    return;
+  }
+
+  // Re-running the script: tear the old panel down first.
+  if (window.ScavengeCommander && typeof window.ScavengeCommander.destroy === 'function') {
+    try { window.ScavengeCommander.destroy(); } catch (e) { console.warn(LOG_PREFIX, e); }
+  }
+  $('#' + PANEL_ID).remove();
+  $('#' + STYLE_ID).remove();
+
+  function isMassScavengeScreen() {
+    const params = new URLSearchParams(window.location.search);
+    const screen = gameData.screen || params.get('screen');
+    const mode = gameData.mode || params.get('mode');
+    return screen === 'place' && mode === 'scavenge_mass';
+  }
+
+  function massUrl(page) {
+    let url = gameData.link_base_pure + 'place&mode=scavenge_mass';
+    const group = new URLSearchParams(window.location.search).get('group');
+    if (group !== null) url += '&group=' + encodeURIComponent(group);
+    if (page !== undefined && page !== null) url += '&page=' + page;
+    return url;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Storage
+  // ---------------------------------------------------------------------------
+
+  const Storage = {
+    load: function () {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || data.version !== STORAGE_VERSION) return null;
+        return data;
+      } catch (e) {
+        console.warn(LOG_PREFIX, 'Could not read settings', e);
+        return null;
+      }
+    },
+    save: function (data) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.assign({ version: STORAGE_VERSION }, data)));
+      } catch (e) {
+        console.warn(LOG_PREFIX, 'Could not save settings', e);
+      }
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // Request queue: every game request goes through here (>= 200 ms apart)
+  // ---------------------------------------------------------------------------
+
+  const RequestQueue = (function () {
+    let chain = Promise.resolve();
+    let lastStart = 0;
+    function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+    return {
+      /** Runs `task` (returns a Promise) after the previous one, keeping the minimum gap. */
+      run: function (task) {
+        const p = chain.then(function () {
+          const delay = lastStart + MIN_REQUEST_GAP_MS - Date.now();
+          return (delay > 0 ? wait(delay) : Promise.resolve()).then(function () {
+            lastStart = Date.now();
+            return task();
+          });
+        });
+        chain = p.catch(function () { /* keep the queue alive */ });
+        return p;
+      }
+    };
+  })();
+
+  function fetchHtml(url) {
+    return new Promise(function (resolve, reject) {
+      $.get(url).done(function (html) { resolve(html); })
+        .fail(function (xhr, status, err) { reject(new Error(status + ' ' + (err || ''))); });
+    });
+  }
+
+  function fetchUnitInfo() {
+    return new Promise(function (resolve, reject) {
+      $.get('/interface.php?func=get_unit_info').done(function (xml) {
+        const out = {};
+        $(xml).find('config').children().each(function () {
+          const carry = Number($(this).find('carry').first().text());
+          if (!isNaN(carry)) out[this.nodeName] = { carry: carry };
+        });
+        resolve(out);
+      }).fail(function (xhr, status) { reject(new Error('unit info: ' + status)); });
+    });
+  }
+
+  function sendSquads(requests) {
+    return new Promise(function (resolve, reject) {
+      window.TribalWars.post('scavenge_api', { ajaxaction: 'send_squads' },
+        { squad_requests: requests }, resolve, reject);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Server clock
+  // ---------------------------------------------------------------------------
+
+  const Clock = {
+    offsetMs: 0,
+    init: function () {
+      // Shift used only to DISPLAY times in the server's timezone.
+      const dateText = $('#serverDate').text();
+      const timeText = $('#serverTime').text();
+      const d = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(dateText);
+      const tm = /(\d{1,2}):(\d{2}):(\d{2})/.exec(timeText);
+      if (d && tm) {
+        const shown = Date.UTC(Number(d[3]), Number(d[2]) - 1, Number(d[1]),
+          Number(tm[1]), Number(tm[2]), Number(tm[3]));
+        const quarter = 15 * 60 * 1000;
+        Clock.offsetMs = Math.round((shown - Clock.now()) / quarter) * quarter;
+      }
+    },
+    now: function () {
+      if (window.Timing && typeof window.Timing.getCurrentServerTime === 'function') {
+        const v = Number(window.Timing.getCurrentServerTime());
+        if (v > 1e12) return v;
+      }
+      return Date.now();
+    },
+    format: function (ms) {
+      const d = new Date(ms + Clock.offsetMs);
+      return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + ' ' +
+        pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds());
+    },
+    countdown: function (ms) {
+      const total = Math.max(0, Math.floor(ms / 1000));
+      return Math.floor(total / 3600) + ':' + pad(Math.floor((total % 3600) / 60)) + ':' + pad(total % 60);
+    }
+  };
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  // ---------------------------------------------------------------------------
+  // Alerts (inform only: countdown, sound, tab title — never game actions)
+  // ---------------------------------------------------------------------------
+
+  const Alerts = {
+    returns: [], // { key, villageName, coord, optionId, time, alerted }
+    timerId: null,
+    audioCtx: null,
+    originalTitle: document.title,
+    titleActive: false,
+
+    setReturns: function (list) {
+      const known = {};
+      Alerts.returns.forEach(function (r) { known[r.key] = r.alerted; });
+      const now = Clock.now();
+      const seen = {};
+      Alerts.returns = list.filter(function (r) {
+        if (seen[r.key]) return false;
+        seen[r.key] = true;
+        return true;
+      }).map(function (r) {
+        r.alerted = known[r.key] !== undefined ? known[r.key] : r.time <= now;
+        return r;
+      }).sort(function (a, b) { return a.time - b.time; });
+    },
+
+    addReturns: function (list) {
+      Alerts.setReturns(Alerts.returns.concat(list));
+    },
+
+    start: function () {
+      Alerts.stop();
+      Alerts.timerId = window.setInterval(Alerts.tick, 1000);
+      Alerts.tick();
+    },
+
+    stop: function () {
+      if (Alerts.timerId) window.clearInterval(Alerts.timerId);
+      Alerts.timerId = null;
+    },
+
+    tick: function () {
+      const now = Clock.now();
+      let returned = 0;
+      Alerts.returns.forEach(function (r) {
+        if (!r.alerted && r.time <= now) { r.alerted = true; returned++; }
+      });
+      if (returned > 0) {
+        if (App.state.sound) Alerts.beep();
+        Alerts.showTitle();
+        App.showReturnBanner(returned);
+      }
+      App.renderTimer();
+    },
+
+    ensureAudio: function () {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!Alerts.audioCtx) Alerts.audioCtx = new AC();
+      if (Alerts.audioCtx.state === 'suspended') Alerts.audioCtx.resume();
+      return Alerts.audioCtx;
+    },
+
+    beep: function () {
+      const ctx = Alerts.ensureAudio();
+      if (!ctx) return false;
+      const start = ctx.currentTime + 0.02;
+      [880, 1175, 1568].forEach(function (freq, i) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t0 = start + i * 0.18;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.17);
+      });
+      return true;
+    },
+
+    showTitle: function () {
+      if (!Alerts.titleActive) Alerts.originalTitle = document.title;
+      Alerts.titleActive = true;
+      document.title = '(!) ' + t('titleAlert') + ' — ' + Alerts.originalTitle;
+    },
+
+    clearTitle: function () {
+      if (Alerts.titleActive) document.title = Alerts.originalTitle;
+      Alerts.titleActive = false;
+    },
+
+    destroy: function () {
+      Alerts.stop();
+      Alerts.clearTitle();
+      if (Alerts.audioCtx && typeof Alerts.audioCtx.close === 'function') {
+        try { Alerts.audioCtx.close(); } catch (e) { /* ignore */ }
+      }
+      Alerts.audioCtx = null;
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // App state + UI
+  // ---------------------------------------------------------------------------
+
+  function esc(value) {
+    return String(value === undefined || value === null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function fmtNum(n) {
+    try { return Number(n).toLocaleString(currentLang); } catch (e) { return String(n); }
+  }
+
+  function scavengeUnits() {
+    const all = Array.isArray(gameData.units) ? gameData.units : Object.keys(DEFAULT_UNIT_DATA);
+    return all.filter(function (u) { return EXCLUDED_UNITS.indexOf(u) === -1; });
+  }
+
+  function defaultSettings(units) {
+    const enabled = {};
+    const reserve = {};
+    units.forEach(function (u) { enabled[u] = u !== PALADIN_UNIT; reserve[u] = 0; });
+    const options = {};
+    OPTION_IDS.forEach(function (id) { options[id] = true; });
+    return {
+      seconds: PRESET_HOURS.medium * 3600,
+      units: enabled,
+      reserve: reserve,
+      villageReserveText: '',
+      neverKnight: true,
+      options: options,
+      priority: 'carry'
+    };
+  }
+
+  function mergeSettings(base, saved) {
+    if (!saved) return base;
+    const out = JSON.parse(JSON.stringify(base));
+    if (saved.seconds > 0) out.seconds = Number(saved.seconds);
+    if (saved.units) Object.keys(out.units).forEach(function (u) {
+      if (saved.units[u] !== undefined) out.units[u] = !!saved.units[u];
+    });
+    if (saved.reserve) Object.keys(out.reserve).forEach(function (u) {
+      if (saved.reserve[u] !== undefined) out.reserve[u] = Math.max(0, Math.floor(Number(saved.reserve[u]) || 0));
+    });
+    if (typeof saved.villageReserveText === 'string') out.villageReserveText = saved.villageReserveText;
+    if (saved.neverKnight !== undefined) out.neverKnight = !!saved.neverKnight;
+    if (saved.options) OPTION_IDS.forEach(function (id) {
+      if (saved.options[id] !== undefined) out.options[id] = !!saved.options[id];
+    });
+    if (PRIORITIES.indexOf(saved.priority) !== -1) out.priority = saved.priority;
+    return out;
+  }
+
+  const App = {
+    $root: null,
+    state: {
+      units: [],
+      unitData: null,
+      unitsCfg: null,
+      interfaceUnits: null,
+      optionNames: {},
+      settings: null,
+      profiles: {},
+      sound: true,
+      plan: null,
+      planStale: false,
+      batchStatus: [],
+      sending: false,
+      previewOpen: false,
+      busy: false,
+      progress: '',
+      message: null, // { type: 'error'|'success'|'info', text }
+      timerFromAllPages: false,
+      iconBase: null
+    },
+
+    init: function () {
+      const saved = Storage.load() || {};
+      const s = App.state;
+      currentLang = detectLanguage(saved.lang, gameData, window.location.hostname);
+      s.units = scavengeUnits();
+      s.settings = mergeSettings(defaultSettings(s.units), saved.settings);
+      s.profiles = saved.profiles && typeof saved.profiles === 'object' ? saved.profiles : {};
+      s.sound = saved.sound !== undefined ? !!saved.sound : true;
+      s.iconBase = App.detectIconBase();
+
+      Clock.init();
+
+      // Initial data from the page already on screen (no request).
+      try {
+        const data = Parser.parseDocument(document);
+        if (data) {
+          s.optionNames = data.optionNames;
+          s.unitsCfg = data.unitsCfg;
+          Alerts.setReturns(App.collectReturns(data.villages));
+        } else {
+          s.message = { type: 'error', text: t('errorData') };
+        }
+      } catch (e) {
+        App.handleError(e);
+      }
+
+      App.injectStyle();
+      App.$root = $('<div>', { id: PANEL_ID, 'class': 'vis' });
+      $('#content_value').prepend(App.$root);
+      App.bindEvents();
+      App.render();
+      Alerts.start();
+    },
+
+    persist: function () {
+      const s = App.state;
+      Storage.save({ lang: currentLang, sound: s.sound, settings: s.settings, profiles: s.profiles });
+    },
+
+    detectIconBase: function () {
+      const img = document.querySelector('img[src*="/unit/unit_"]');
+      if (!img) return null;
+      const m = /^(.*\/unit\/)unit_[a-z]+\.(png|webp|gif)/i.exec(img.getAttribute('src') || '');
+      return m ? { base: m[1], ext: m[2] } : null;
+    },
+
+    unitLabel: function (unit) {
+      const ib = App.state.iconBase;
+      const icon = ib ? '<img src="' + esc(ib.base + 'unit_' + unit + '.' + ib.ext) + '" alt=""> ' : '';
+      return icon + esc(unitName(unit));
+    },
+
+    optionLabel: function (id) {
+      return App.state.optionNames[id] || t('option', { n: id });
+    },
+
+    collectReturns: function (villages) {
+      const out = [];
+      villages.forEach(function (v) {
+        v.options.forEach(function (o) {
+          if (o.running && o.returnTime) {
+            out.push({
+              key: v.id + '-' + o.id,
+              villageName: v.name, coord: v.coord, optionId: o.id, time: o.returnTime
+            });
+          }
+        });
+      });
+      return out;
+    },
+
+    // ----- rendering -------------------------------------------------------
+
+    render: function () {
+      const s = App.state;
+      const langOptions = Object.keys(I18N).map(function (code) {
+        return '<option value="' + esc(code) + '"' + (code === currentLang ? ' selected' : '') + '>' +
+          esc(I18N[code].languageName) + '</option>';
+      }).join('');
+
+      App.$root.html(
+        '<div class="sc-header">' +
+          '<h3>' + esc(SCRIPT_NAME) + ' <small>v' + esc(VERSION) + '</small></h3>' +
+          '<div class="sc-header-right">' +
+            '<label>' + esc(t('language')) + ' <select class="sc-lang">' + langOptions + '</select></label> ' +
+            '<a href="#" class="sc-close" title="' + esc(t('close')) + '">&times;</a>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sc-summary"></div>' +
+        '<p class="sc-note">' + esc(t('manualNote')) + '</p>' +
+        '<div class="sc-banner" style="display:none"></div>' +
+        '<div class="sc-message"></div>' +
+        '<div class="sc-grid">' +
+          '<div class="sc-col">' + App.settingsHtml() + '</div>' +
+          '<div class="sc-col">' + App.sideHtml() + '</div>' +
+        '</div>' +
+        '<div class="sc-actions">' +
+          '<button type="button" class="btn sc-calc' + (s.busy ? ' btn-disabled' : '') + '">' + esc(t('calculate')) + '</button> ' +
+          '<span class="sc-progress">' + esc(s.progress) + '</span>' +
+        '</div>' +
+        '<div class="sc-batches"></div>' +
+        '<div class="sc-preview"></div>'
+      );
+      App.renderMessage();
+      App.renderSummary();
+      App.renderBatches();
+      App.renderPreview();
+      App.renderTimer();
+    },
+
+    settingsHtml: function () {
+      const st = App.state.settings;
+      const presetBtn = function (key, label) {
+        const active = st.seconds === PRESET_HOURS[key] * 3600 ? ' sc-active' : '';
+        return '<button type="button" class="btn sc-preset' + active + '" data-preset="' + key + '">' + esc(t(label)) + '</button> ';
+      };
+
+      let html = '<table class="vis sc-table"><tr><th>' + esc(t('timeTitle')) + '</th></tr><tr><td>' +
+        presetBtn('short', 'presetShort') + presetBtn('medium', 'presetMedium') + presetBtn('sleep', 'presetSleep') +
+        '<label class="sc-inline">' + esc(t('customTime')) + ' <input type="text" class="sc-time" size="5" value="' +
+        esc(Core.formatHhMm(st.seconds)) + '"></label>' +
+        '<div class="sc-error sc-time-error" style="display:none">' + esc(t('invalidTime')) + '</div>' +
+        '</td></tr></table>';
+
+      html += '<table class="vis sc-table"><tr><th colspan="3">' + esc(t('unitsTitle')) + ' ' +
+        '<span class="sc-profiles">' +
+        '<button type="button" class="btn sc-troop-profile" data-profile="attack">' + esc(t('profileAttack')) + '</button> ' +
+        '<button type="button" class="btn sc-troop-profile" data-profile="defense">' + esc(t('profileDefense')) + '</button> ' +
+        '<button type="button" class="btn sc-troop-profile" data-profile="all">' + esc(t('profileAll')) + '</button>' +
+        '</span></th></tr>' +
+        '<tr><th>' + esc(t('unit')) + '</th><th>' + esc(t('use')) + '</th><th>' + esc(t('globalReserve')) + '</th></tr>';
+      App.state.units.forEach(function (u) {
+        html += '<tr><td class="sc-unit">' + App.unitLabel(u) + '</td>' +
+          '<td class="sc-center"><input type="checkbox" class="sc-unit-enabled" data-unit="' + esc(u) + '"' +
+          (st.units[u] ? ' checked' : '') + '></td>' +
+          '<td><input type="number" min="0" step="1" class="sc-reserve" data-unit="' + esc(u) + '" value="' +
+          esc(st.reserve[u] || 0) + '"></td></tr>';
+      });
+      html += '<tr><td colspan="3">';
+      if (App.state.units.indexOf(PALADIN_UNIT) !== -1) {
+        html += '<label><input type="checkbox" class="sc-never-knight"' + (st.neverKnight ? ' checked' : '') + '> ' +
+          esc(t('neverKnight')) + '</label> ';
+      }
+      html += '<span class="sc-muted">' + esc(t('nobleNote')) + '</span></td></tr></table>';
+
+      html += '<table class="vis sc-table"><tr><th>' + esc(t('optionsTitle')) + '</th></tr><tr><td>';
+      OPTION_IDS.forEach(function (id) {
+        html += '<label class="sc-inline"><input type="checkbox" class="sc-option" data-option="' + id + '"' +
+          (st.options[id] ? ' checked' : '') + '> ' + esc(App.optionLabel(id)) + '</label>';
+      });
+      html += '</td></tr></table>';
+
+      html += '<table class="vis sc-table"><tr><th>' + esc(t('priorityTitle')) + '</th></tr><tr><td><select class="sc-priority">' +
+        '<option value="carry"' + (st.priority === 'carry' ? ' selected' : '') + '>' + esc(t('priorityCarry')) + '</option>' +
+        '<option value="cheap"' + (st.priority === 'cheap' ? ' selected' : '') + '>' + esc(t('priorityCheap')) + '</option>' +
+        '<option value="proportional"' + (st.priority === 'proportional' ? ' selected' : '') + '>' + esc(t('priorityProportional')) + '</option>' +
+        '</select></td></tr></table>';
+
+      html += '<table class="vis sc-table"><tr><th>' + esc(t('villageReserveTitle')) + '</th></tr><tr><td>' +
+        '<div class="sc-muted">' + esc(t('villageReserveHelp')) + '</div>' +
+        '<textarea class="sc-village-reserve" rows="3">' + esc(st.villageReserveText) + '</textarea>' +
+        '<div class="sc-error sc-reserve-error"></div>' +
+        '</td></tr></table>';
+
+      return html;
+    },
+
+    sideHtml: function () {
+      const s = App.state;
+      const names = Object.keys(s.profiles).sort();
+      const options = names.length
+        ? names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('')
+        : '<option value="">' + esc(t('noProfiles')) + '</option>';
+
+      return '<table class="vis sc-table"><tr><th>' + esc(t('timerTitle')) + '</th></tr><tr><td class="sc-timer"></td></tr>' +
+        '<tr><td><label><input type="checkbox" class="sc-sound"' + (s.sound ? ' checked' : '') + '> ' + esc(t('soundOn')) + '</label> ' +
+        '<button type="button" class="btn sc-test-sound">' + esc(t('testSound')) + '</button></td></tr></table>' +
+
+        '<table class="vis sc-table"><tr><th>' + esc(t('profilesTitle')) + '</th></tr><tr><td>' +
+        '<input type="text" class="sc-profile-name" maxlength="40" placeholder="' + esc(t('profileName')) + '"> ' +
+        '<button type="button" class="btn sc-profile-save">' + esc(t('save')) + '</button>' +
+        '<div class="sc-profile-row"><select class="sc-profile-select">' + options + '</select> ' +
+        '<button type="button" class="btn sc-profile-load' + (names.length ? '' : ' btn-disabled') + '">' + esc(t('load')) + '</button> ' +
+        '<button type="button" class="btn sc-profile-delete' + (names.length ? '' : ' btn-disabled') + '">' + esc(t('delete')) + '</button></div>' +
+        '</td></tr></table>';
+    },
+
+    renderMessage: function () {
+      const m = App.state.message;
+      const $box = App.$root.find('.sc-message');
+      if (!m) { $box.empty().hide(); return; }
+      $box.attr('class', 'sc-message sc-message-' + m.type).text(m.text).show();
+    },
+
+    setMessage: function (type, text) {
+      App.state.message = text ? { type: type, text: text } : null;
+      App.renderMessage();
+    },
+
+    renderSummary: function () {
+      const plan = App.state.plan;
+      const $box = App.$root.find('.sc-summary');
+      if (!plan) { $box.html('<span class="sc-muted">' + esc(t('summaryEmpty')) + '</span>'); return; }
+      const item = function (label, value, icon) {
+        return '<span class="sc-sum-item">' + (icon ? '<span class="icon header ' + icon + '"></span> ' : '') +
+          '<b>' + esc(label) + ':</b> ' + esc(value) + '</span>';
+      };
+      $box.html(
+        item(t('wood'), fmtNum(plan.totals.wood), 'wood') +
+        item(t('clay'), fmtNum(plan.totals.clay), 'stone') +
+        item(t('iron'), fmtNum(plan.totals.iron), 'iron') +
+        item(t('lastReturn'), plan.lastReturn ? Clock.format(plan.lastReturn) : '—') +
+        item(t('villages'), fmtNum(plan.villages.length)) +
+        item(t('squads'), fmtNum(plan.squads.length)) +
+        item(t('batches'), fmtNum(plan.batches.length))
+      );
+    },
+
+    renderBatches: function () {
+      const s = App.state;
+      const $box = App.$root.find('.sc-batches');
+      if (!s.plan || s.planStale) {
+        $box.html(s.planStale ? '<p class="sc-muted">' + esc(t('recalcNeeded')) + '</p>' : '');
+        return;
+      }
+      const plan = s.plan;
+      let html = '';
+      if (!plan.squads.length) {
+        html += '<p class="sc-muted">' + esc(t('noSquads')) + '</p>';
+      } else {
+        html += '<h4>' + esc(t('batchesTitle')) + '</h4><div class="sc-batch-list">';
+        plan.batches.forEach(function (batch, i) {
+          const status = s.batchStatus[i] || { state: 'pending' };
+          const disabled = status.state !== 'pending' || s.sending;
+          let note = '';
+          if (status.state === 'sending') note = t('batchSending');
+          else if (status.state === 'sent') note = status.failed ? t('batchPartial', { failed: status.failed }) : t('batchSent');
+          else if (status.state === 'failed') note = t('batchFailed');
+          else if (status.state === 'blocked') note = t('batchBlocked');
+          html += '<span class="sc-batch">' +
+            '<button type="button" class="btn sc-send' + (disabled ? ' btn-disabled' : '') + '" data-batch="' + i + '"' +
+            (disabled ? ' disabled' : '') + '>' + esc(t('sendBatch', { n: i + 1, count: batch.length })) + '</button>' +
+            (note ? ' <span class="sc-batch-note sc-batch-' + status.state + '">' + esc(note) + '</span>' : '') +
+            '</span>';
+        });
+        html += '</div>';
+      }
+      const skipped = plan.skipped;
+      if (skipped.noTroops || skipped.noRally || skipped.noOptions) {
+        html += '<p class="sc-muted">' + esc(t('skipped', skipped)) + '</p>';
+      }
+      if (plan.coordMissing) html += '<p class="sc-error">' + esc(t('noCoord', { n: plan.coordMissing })) + '</p>';
+      $box.html(html);
+    },
+
+    renderPreview: function () {
+      const s = App.state;
+      const $box = App.$root.find('.sc-preview');
+      if (!s.plan || s.planStale || !s.plan.squads.length) { $box.empty(); return; }
+      let html = '<button type="button" class="btn sc-toggle-preview">' +
+        esc(s.previewOpen ? t('hidePreview') : t('showPreview')) + '</button>';
+      if (s.previewOpen) {
+        html += '<table class="vis sc-preview-table"><tr><th>' + esc(t('village')) + '</th>';
+        OPTION_IDS.forEach(function (id) { html += '<th>' + esc(App.optionLabel(id)) + '</th>'; });
+        html += '<th>' + esc(t('carry')) + '</th><th>' + esc(t('loot')) + '</th><th>' + esc(t('returnAt')) + '</th></tr>';
+        s.plan.villages.forEach(function (r, rowIndex) {
+          const v = r.village;
+          const byOption = {};
+          r.squads.forEach(function (sq) { byOption[sq.optionId] = sq; });
+          let carry = 0;
+          let loot = 0;
+          let last = 0;
+          html += '<tr class="' + (rowIndex % 2 ? 'row_b' : 'row_a') + '"><td>' + esc(v.name) +
+            (v.coord && v.name.indexOf(v.coord) === -1 ? ' (' + esc(v.coord) + ')' : '') + '</td>';
+          OPTION_IDS.forEach(function (id) {
+            const sq = byOption[id];
+            const opt = v.options.filter(function (o) { return o.id === id; })[0];
+            let cell = '—';
+            if (sq) {
+              carry += sq.carry;
+              loot += sq.loot;
+              last = Math.max(last, sq.returnTime);
+              cell = Object.keys(sq.counts).map(function (u) {
+                return App.unitLabel(u) + ': ' + esc(fmtNum(sq.counts[u]));
+              }).join('<br>');
+            } else if (opt && opt.locked) {
+              cell = '<span class="sc-muted">' + esc(t('locked')) + '</span>';
+            } else if (opt && opt.running) {
+              cell = '<span class="sc-muted">' + esc(t('running')) +
+                (opt.returnTime ? ' (' + esc(Clock.format(opt.returnTime)) + ')' : '') + '</span>';
+            }
+            html += '<td class="sc-cell">' + cell + '</td>';
+          });
+          html += '<td>' + esc(fmtNum(carry)) + '</td><td>' + esc(fmtNum(loot)) + '</td><td>' +
+            esc(last ? Clock.format(last) : '—') + '</td></tr>';
+        });
+        html += '</table>';
+      }
+      $box.html(html);
+    },
+
+    renderTimer: function () {
+      if (!App.$root) return;
+      const $box = App.$root.find('.sc-timer');
+      if (!$box.length) return;
+      const now = Clock.now();
+      const upcoming = Alerts.returns.filter(function (r) { return r.time > now; });
+      if (!upcoming.length) {
+        $box.html('<span class="sc-muted">' + esc(t('noReturns')) + '</span>' +
+          (App.state.timerFromAllPages ? '' : '<div class="sc-muted">' + esc(t('timerHint')) + '</div>'));
+        return;
+      }
+      const label = function (r) {
+        return esc(r.villageName) + (r.coord && r.villageName.indexOf(r.coord) === -1 ? ' (' + esc(r.coord) + ')' : '') +
+          ' — ' + esc(App.optionLabel(r.optionId));
+      };
+      const next = upcoming[0];
+      let html = '<div class="sc-next"><b>' + esc(t('nextReturn')) + ':</b> ' + label(next) +
+        '<div class="sc-countdown">' + esc(Clock.countdown(next.time - now)) + '</div>' +
+        '<div class="sc-muted">' + esc(Clock.format(next.time)) + '</div></div>';
+      html += '<ol class="sc-upcoming">';
+      upcoming.slice(1, UPCOMING_LIST_SIZE + 1).forEach(function (r) {
+        html += '<li>' + esc(Clock.countdown(r.time - now)) + ' — ' + label(r) + '</li>';
+      });
+      html += '</ol>';
+      if (!App.state.timerFromAllPages) html += '<div class="sc-muted">' + esc(t('timerHint')) + '</div>';
+      $box.html(html);
+    },
+
+    showReturnBanner: function (count) {
+      if (!App.$root) return;
+      App.$root.find('.sc-banner').html(
+        esc(t('returnedAlert', { n: count })) +
+        ' <button type="button" class="btn sc-dismiss">' + esc(t('dismiss')) + '</button>'
+      ).show();
+    },
+
+    // ----- settings ---------------------------------------------------------
+
+    invalidatePlan: function () {
+      const s = App.state;
+      if (s.plan && !s.planStale && !s.sending) {
+        s.planStale = true;
+        App.renderBatches();
+        App.renderPreview();
+      }
+    },
+
+    settingsChanged: function () {
+      App.persist();
+      App.invalidatePlan();
+    },
+
+    validateReserveText: function () {
+      const st = App.state.settings;
+      const parsed = Core.parseReserveRules(st.villageReserveText, App.state.units);
+      const $err = App.$root.find('.sc-reserve-error');
+      if (parsed.errors.length) $err.text(t('invalidLines', { lines: parsed.errors.join(', ') })).show();
+      else $err.empty().hide();
+      return parsed;
+    },
+
+    applyTroopProfile: function (key) {
+      const st = App.state.settings;
+      const list = TROOP_PROFILES[key];
+      App.state.units.forEach(function (u) {
+        st.units[u] = list ? list.indexOf(u) !== -1 : u !== PALADIN_UNIT;
+      });
+      App.$root.find('.sc-unit-enabled').each(function () {
+        this.checked = !!st.units[$(this).data('unit')];
+      });
+      App.settingsChanged();
+    },
+
+    setSeconds: function (seconds) {
+      App.state.settings.seconds = seconds;
+      App.$root.find('.sc-time').val(Core.formatHhMm(seconds));
+      App.$root.find('.sc-time-error').hide();
+      App.$root.find('.sc-preset').each(function () {
+        $(this).toggleClass('sc-active', PRESET_HOURS[$(this).data('preset')] * 3600 === seconds);
+      });
+      App.settingsChanged();
+    },
+
+    // ----- actions ----------------------------------------------------------
+
+    calculate: function () {
+      const s = App.state;
+      if (s.busy || s.sending) return;
+      const seconds = Core.parseTime(App.$root.find('.sc-time').val());
+      if (!seconds) { App.$root.find('.sc-time-error').show(); return; }
+      s.settings.seconds = seconds;
+      const reserve = App.validateReserveText();
+
+      s.busy = true;
+      App.$root.find('.sc-calc').addClass('btn-disabled');
+      App.setMessage(null);
+
+      App.loadAllPages().then(function (data) {
+        return App.ensureUnitData(data.unitsCfg).then(function (unitData) {
+          return { data: data, unitData: unitData };
+        });
+      }).then(function (res) {
+        const data = res.data;
+        if (Object.keys(data.optionNames).length) s.optionNames = data.optionNames;
+        s.unitData = res.unitData;
+        const ctx = {
+          units: s.units,
+          unitData: res.unitData,
+          enabledUnits: s.settings.units,
+          globalReserve: s.settings.reserve,
+          reserveRules: reserve.rules,
+          neverKnight: s.settings.neverKnight,
+          enabledOptions: s.settings.options,
+          optionBases: data.optionBases,
+          seconds: s.settings.seconds,
+          priority: s.settings.priority,
+          now: Clock.now()
+        };
+        s.plan = Core.buildPlan(data.villages, ctx);
+        s.planStale = false;
+        s.batchStatus = s.plan.batches.map(function () { return { state: 'pending' }; });
+        s.timerFromAllPages = true;
+        Alerts.setReturns(App.collectReturns(data.villages));
+        App.persist();
+        App.setMessage('success', t('calcDone'));
+      }).catch(function (err) {
+        App.handleError(err);
+      }).then(function () {
+        s.busy = false;
+        s.progress = '';
+        App.$root.find('.sc-calc').removeClass('btn-disabled');
+        App.$root.find('.sc-progress').text('');
+        App.renderSummary();
+        App.renderBatches();
+        App.renderPreview();
+        App.renderTimer();
+      });
+    },
+
+    progress: function (text) {
+      App.state.progress = text;
+      App.$root.find('.sc-progress').text(text);
+    },
+
+    loadPage: function (page, total) {
+      App.progress(t('loadingPage', { n: page + 1, total: total || '?' }));
+      return RequestQueue.run(function () { return fetchHtml(massUrl(page)); }).then(function (html) {
+        if (Parser.isBotCheck(html)) throw new UserError('errorBotCheck');
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const data = Parser.parseDocument(doc);
+        if (!data) throw new UserError('errorData');
+        return data;
+      }, function (err) {
+        console.error(LOG_PREFIX, err);
+        throw new UserError('errorRequest', { n: page + 1 });
+      });
+    },
+
+    loadAllPages: function () {
+      return App.loadPage(0, null).then(function (first) {
+        const total = first.pageCount;
+        const merged = first;
+        const seen = {};
+        first.villages.forEach(function (v) { seen[v.id] = true; });
+        let chain = Promise.resolve();
+        for (let p = 1; p < total; p++) {
+          chain = chain.then(function () {
+            return App.loadPage(p, total).then(function (data) {
+              data.villages.forEach(function (v) {
+                if (!seen[v.id]) { seen[v.id] = true; merged.villages.push(v); }
+              });
+            });
+          });
+        }
+        return chain.then(function () { return merged; });
+      });
+    },
+
+    ensureUnitData: function (unitsCfg) {
+      const s = App.state;
+      const cfg = unitsCfg || s.unitsCfg;
+      if (cfg) s.unitsCfg = cfg;
+      const hasCarry = cfg && s.units.every(function (u) { return cfg[u] && typeof cfg[u].carry === 'number'; });
+      if (hasCarry || s.interfaceUnits) {
+        return Promise.resolve(Parser.unitData(s.units, cfg, s.interfaceUnits));
+      }
+      App.progress(t('loadingUnits'));
+      return RequestQueue.run(fetchUnitInfo).then(function (info) {
+        s.interfaceUnits = info;
+        return Parser.unitData(s.units, cfg, info);
+      }, function (err) {
+        console.warn(LOG_PREFIX, 'Using default unit data', err);
+        return Parser.unitData(s.units, cfg, null);
+      });
+    },
+
+    sendBatch: function (index) {
+      const s = App.state;
+      if (!s.plan || s.planStale || s.sending || s.busy) return;
+      const status = s.batchStatus[index];
+      if (!status || status.state !== 'pending') return;
+      const batch = s.plan.batches[index];
+      const requests = batch.map(function (sq) { return Core.toSquadRequest(sq, s.units); });
+
+      s.sending = true;
+      s.batchStatus[index] = { state: 'sending' };
+      App.renderBatches();
+
+      RequestQueue.run(function () { return sendSquads(requests); }).then(function (response) {
+        const failedIds = App.failedSquads(response, batch);
+        s.batchStatus[index] = { state: 'sent', failed: failedIds.length };
+        const ok = batch.filter(function (sq, i) { return failedIds.indexOf(i) === -1; });
+        Alerts.addReturns(ok.map(function (sq) {
+          const v = s.plan.villages.filter(function (r) { return r.village.id === sq.villageId; })[0];
+          return {
+            key: sq.villageId + '-' + sq.optionId,
+            villageName: v ? v.village.name : String(sq.villageId),
+            coord: v ? v.village.coord : null,
+            optionId: sq.optionId,
+            time: sq.returnTime
+          };
+        }));
+      }).catch(function (err) {
+        console.error(LOG_PREFIX, 'send_squads failed', err);
+        s.batchStatus[index] = { state: 'failed' };
+        s.batchStatus.forEach(function (st, i) {
+          if (st.state === 'pending') s.batchStatus[i] = { state: 'blocked' };
+        });
+        App.setMessage('error', t('sendFailed'));
+      }).then(function () {
+        s.sending = false;
+        App.renderBatches();
+        App.renderTimer();
+      });
+    },
+
+    /** Indexes (within the batch) of squads the game reports as failed. */
+    failedSquads: function (response, batch) {
+      const list = response && (response.squad_responses || response.squads);
+      if (!Array.isArray(list)) return [];
+      const failed = [];
+      list.forEach(function (r, i) {
+        if (r && (r.success === false || r.error)) {
+          let idx = i;
+          if (r.village_id !== undefined) {
+            const found = batch.findIndex(function (sq) {
+              return sq.villageId === Number(r.village_id) &&
+                (r.option_id === undefined || sq.optionId === Number(r.option_id));
+            });
+            if (found !== -1) idx = found;
+          }
+          failed.push(idx);
+        }
+      });
+      return failed;
+    },
+
+    saveProfile: function () {
+      const name = String(App.$root.find('.sc-profile-name').val() || '').trim().slice(0, 40);
+      if (!name) { App.setMessage('error', t('profileNameRequired')); return; }
+      App.readTimeInput();
+      App.state.profiles[name] = JSON.parse(JSON.stringify(App.state.settings));
+      App.persist();
+      App.render();
+      App.setMessage('success', t('profileSaved', { name: name }));
+    },
+
+    loadProfile: function () {
+      const name = App.$root.find('.sc-profile-select').val();
+      const profile = name && App.state.profiles[name];
+      if (!profile) return;
+      App.state.settings = mergeSettings(defaultSettings(App.state.units), profile);
+      App.persist();
+      App.invalidatePlan();
+      App.render();
+      App.setMessage('success', t('profileLoaded', { name: name }));
+    },
+
+    deleteProfile: function () {
+      const name = App.$root.find('.sc-profile-select').val();
+      if (!name || !App.state.profiles[name]) return;
+      delete App.state.profiles[name];
+      App.persist();
+      App.render();
+      App.setMessage('success', t('profileDeleted', { name: name }));
+    },
+
+    readTimeInput: function () {
+      const seconds = Core.parseTime(App.$root.find('.sc-time').val());
+      if (seconds) App.state.settings.seconds = seconds;
+      return seconds;
+    },
+
+    handleError: function (err) {
+      if (err instanceof UserError) {
+        App.setMessage('error', t(err.key, err.params));
+      } else {
+        console.error(LOG_PREFIX, err);
+        if (App.$root) App.setMessage('error', t('errorGeneric'));
+      }
+      if (window.UI && typeof window.UI.ErrorMessage === 'function' && err instanceof UserError) {
+        window.UI.ErrorMessage(t(err.key, err.params));
+      }
+    },
+
+    // ----- events -----------------------------------------------------------
+
+    bindEvents: function () {
+      const $r = App.$root;
+      const on = function (events, selector, handler) {
+        $r.on(events.split(' ').map(function (e) { return e + EVENT_NS; }).join(' '), selector, function (ev) {
+          try { handler.call(this, ev); } catch (e) { App.handleError(e); }
+        });
+      };
+
+      // Any click on the panel counts as "seen": restore the tab title.
+      $r.on('click' + EVENT_NS, function () {
+        Alerts.clearTitle();
+        if (App.state.sound && Alerts.audioCtx && Alerts.audioCtx.state === 'suspended') Alerts.audioCtx.resume();
+      });
+
+      on('click', '.sc-close', function (ev) { ev.preventDefault(); destroy(); });
+      on('change', '.sc-lang', function () {
+        currentLang = I18N[this.value] ? this.value : FALLBACK_LANG;
+        App.persist();
+        App.render();
+      });
+
+      on('click', '.sc-preset', function () { App.setSeconds(PRESET_HOURS[$(this).data('preset')] * 3600); });
+      on('change', '.sc-time', function () {
+        const seconds = Core.parseTime(this.value);
+        App.$root.find('.sc-time-error').toggle(!seconds);
+        if (seconds) App.setSeconds(seconds);
+      });
+
+      on('click', '.sc-troop-profile', function () { App.applyTroopProfile($(this).data('profile')); });
+      on('change', '.sc-unit-enabled', function () {
+        App.state.settings.units[$(this).data('unit')] = this.checked;
+        App.settingsChanged();
+      });
+      on('input change', '.sc-reserve', function () {
+        App.state.settings.reserve[$(this).data('unit')] = Math.max(0, Math.floor(Number(this.value) || 0));
+        App.settingsChanged();
+      });
+      on('change', '.sc-never-knight', function () {
+        App.state.settings.neverKnight = this.checked;
+        App.settingsChanged();
+      });
+      on('change', '.sc-option', function () {
+        App.state.settings.options[$(this).data('option')] = this.checked;
+        App.settingsChanged();
+      });
+      on('change', '.sc-priority', function () {
+        if (PRIORITIES.indexOf(this.value) !== -1) App.state.settings.priority = this.value;
+        App.settingsChanged();
+      });
+      on('input', '.sc-village-reserve', function () {
+        App.state.settings.villageReserveText = this.value;
+        App.settingsChanged();
+      });
+      on('change', '.sc-village-reserve', function () { App.validateReserveText(); });
+
+      on('change', '.sc-sound', function () {
+        App.state.sound = this.checked;
+        if (this.checked) Alerts.ensureAudio();
+        App.persist();
+      });
+      on('click', '.sc-test-sound', function () {
+        if (!Alerts.beep()) App.setMessage('error', t('soundUnsupported'));
+      });
+      on('click', '.sc-dismiss', function () {
+        App.$root.find('.sc-banner').hide().empty();
+        Alerts.clearTitle();
+      });
+
+      on('click', '.sc-profile-save', App.saveProfile);
+      on('click', '.sc-profile-load', App.loadProfile);
+      on('click', '.sc-profile-delete', App.deleteProfile);
+
+      on('click', '.sc-calc', App.calculate);
+      on('click', '.sc-send', function () { App.sendBatch(Number($(this).data('batch'))); });
+      on('click', '.sc-toggle-preview', function () {
+        App.state.previewOpen = !App.state.previewOpen;
+        App.renderPreview();
+      });
+    },
+
+    injectStyle: function () {
+      const p = '#' + PANEL_ID;
+      const css = [
+        p + ' { margin: 0 0 10px; padding: 8px; box-sizing: border-box; }',
+        p + ' .sc-header { display: flex; justify-content: space-between; align-items: center; }',
+        p + ' .sc-header h3 { margin: 0; }',
+        p + ' .sc-header small { font-weight: normal; opacity: .7; }',
+        p + ' .sc-close { font-size: 20px; font-weight: bold; text-decoration: none; margin-left: 8px; }',
+        p + ' .sc-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 8px; margin: 6px 0; background: #f4e4bc; border: 1px solid #c1a264; }',
+        p + ' .sc-sum-item { white-space: nowrap; }',
+        p + ' .sc-note { margin: 4px 0; font-style: italic; }',
+        p + ' .sc-banner { padding: 6px 8px; margin: 6px 0; background: #fff3a8; border: 1px solid #d8b700; font-weight: bold; }',
+        p + ' .sc-message { padding: 4px 8px; margin: 6px 0; border: 1px solid transparent; }',
+        p + ' .sc-message-error { background: #f8d7d0; border-color: #c66; }',
+        p + ' .sc-message-success { background: #dcefd2; border-color: #6a6; }',
+        p + ' .sc-message-info { background: #eef; border-color: #99c; }',
+        p + ' .sc-grid { display: flex; flex-wrap: wrap; gap: 10px; }',
+        p + ' .sc-col { flex: 1 1 340px; min-width: 300px; }',
+        p + ' .sc-table { width: 100%; margin-bottom: 8px; }',
+        p + ' .sc-table input[type=number] { width: 70px; }',
+        p + ' .sc-table textarea { width: 100%; box-sizing: border-box; font-family: monospace; }',
+        p + ' .sc-unit img { vertical-align: middle; }',
+        p + ' .sc-center { text-align: center; }',
+        p + ' .sc-inline { display: inline-block; margin: 2px 10px 2px 0; }',
+        p + ' .sc-profiles { float: right; font-weight: normal; }',
+        p + ' .sc-profile-row { margin-top: 6px; }',
+        p + ' .sc-active { box-shadow: inset 0 0 0 2px #603000; font-weight: bold; }',
+        p + ' .sc-muted { color: #6b5a3a; font-size: 90%; }',
+        p + ' .sc-error { color: #b00; font-size: 90%; }',
+        p + ' .sc-next { margin-bottom: 4px; }',
+        p + ' .sc-countdown { font-size: 22px; font-weight: bold; font-family: monospace; }',
+        p + ' .sc-upcoming { margin: 4px 0 0 18px; padding: 0; }',
+        p + ' .sc-actions { margin: 8px 0; }',
+        p + ' .sc-progress { margin-left: 8px; }',
+        p + ' .sc-batch-list { display: flex; flex-wrap: wrap; gap: 6px; }',
+        p + ' .sc-batch-note { font-size: 90%; }',
+        p + ' .sc-batch-sent { color: #070; }',
+        p + ' .sc-batch-failed, ' + p + ' .sc-batch-blocked { color: #b00; }',
+        p + ' .sc-preview { margin-top: 8px; }',
+        p + ' .sc-preview-table { width: 100%; margin-top: 6px; }',
+        p + ' .sc-preview-table td { vertical-align: top; }',
+        p + ' .sc-cell img { width: 14px; height: 14px; vertical-align: middle; }'
+      ].join('\n');
+      $('<style>', { id: STYLE_ID, text: css }).appendTo('head');
+    }
+  };
+
+  function destroy() {
+    Alerts.destroy();
+    if (App.$root) App.$root.off(EVENT_NS).remove();
+    App.$root = null;
+    $('#' + PANEL_ID).remove();
+    $('#' + STYLE_ID).remove();
+    if (window.ScavengeCommander && window.ScavengeCommander.destroy === destroy) delete window.ScavengeCommander;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Init
+  // ---------------------------------------------------------------------------
+
+  if (!isMassScavengeScreen()) {
+    const saved = Storage.load() || {};
+    currentLang = detectLanguage(saved.lang, gameData, window.location.hostname);
+    if (window.UI && typeof window.UI.InfoMessage === 'function') window.UI.InfoMessage(t('redirecting'));
+    window.location.href = massUrl();
+    return;
+  }
+
+  window.ScavengeCommander = { version: VERSION, destroy: destroy, Core: Core, Parser: Parser };
+
+  try {
+    App.init();
+  } catch (e) {
+    console.error(LOG_PREFIX, e);
+    if (window.UI && typeof window.UI.ErrorMessage === 'function') window.UI.ErrorMessage(t('errorGeneric'));
+  }
+})();
