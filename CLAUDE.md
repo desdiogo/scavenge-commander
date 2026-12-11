@@ -207,7 +207,7 @@ Keep the algorithm in **pure functions** (no DOM, no globals), so they can be te
 - Use native game classes: `btn`, `btn-disabled`, `table.vis`, `th`, `vis_item`, so the panel matches the game.
 - Own CSS goes in one `<style id="scavenge-commander-style">`, every selector scoped under `#scavenge-commander`.
 - **Calculate** runs a simulation and shows the plan and summary **without sending**. The send button only appears after a calculation.
-- A **collapsible preview table**: village, troops per option, carry, loot, return time. It sits in a scroll box (`max-height: 400px`, keyboard-focusable) with a sticky header, so many villages do not stretch the panel.
+- A **collapsible preview table**: village, troops per option, carry, loot, return time. It sits in a scroll box (`max-height: 400px`, keyboard-focusable) with a sticky header, so many villages do not stretch the panel. A new Calculate hides the old plan (send button and preview) while the pages are read; an open preview stays open and shows the new plan.
 - Settings persist in `localStorage` under `scavengeCommander_v1`. Wrap every read/write in `try/catch`. Store a `version` field so you can migrate the schema later.
 
 ## 10. Code style and structure
