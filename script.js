@@ -561,12 +561,6 @@
       let i = start || 0;
       while (i < src.length) {
         const ch = src.charAt(i);
-        if (ch === '"' || ch === "'") {
-          // Skip strings outside literals (e.g. JS code around the data).
-          const end = src.indexOf(ch, i + 1);
-          i = end === -1 ? src.length : end + 1;
-          continue;
-        }
         if (ch === '{' || ch === '[') {
           const end = Parser.matchBracket(src, i);
           if (end !== -1) {
@@ -582,34 +576,51 @@
       return out;
     },
 
-    /** Finds and classifies the JSON data passed to ScavengeMassScreen (by shape, not position). */
+    /**
+     * Finds and classifies the mass-scavenging data in the script that mentions
+     * ScavengeMassScreen. Scans the WHOLE script (data may be declared before the call)
+     * and looks inside nested objects; classifies by shape, never by position.
+     */
     parseScreenScript: function (scriptText) {
-      const idx = scriptText.indexOf('ScavengeMassScreen');
-      if (idx === -1) return null;
-      const literals = Parser.extractJsonLiterals(scriptText, idx);
+      if (!scriptText || scriptText.indexOf('ScavengeMassScreen') === -1) return null;
+      const literals = Parser.extractJsonLiterals(scriptText, 0);
 
-      const found = { options: null, units: null, villages: null };
-      literals.forEach(function (value) {
-        if (!value || typeof value !== 'object') return;
+      const found = { options: null, units: null, villages: [] };
+      const seenVillages = {};
+      const isOption = function (v) {
+        return !!v && typeof v === 'object' &&
+          (v.duration_exponent !== undefined || (v.base && v.base.duration_exponent !== undefined));
+      };
+      const isVillage = function (v) {
+        return !!v && typeof v === 'object' && v.village_id !== undefined;
+      };
+      const addVillage = function (v) {
+        if (isVillage(v) && !seenVillages[v.village_id]) {
+          seenVillages[v.village_id] = true;
+          found.villages.push(v);
+        }
+      };
+      const visit = function (value, depth) {
+        if (!value || typeof value !== 'object' || depth > 5) return;
         if (Array.isArray(value)) {
-          if (!found.villages && (value.length === 0 || (value[0] && value[0].village_id !== undefined))) {
-            found.villages = value;
-          }
+          if (value.length && isVillage(value[0])) value.forEach(addVillage);
+          else value.forEach(function (x) { visit(x, depth + 1); });
           return;
         }
+        if (isVillage(value)) { addVillage(value); return; }
         const values = Object.keys(value).map(function (k) { return value[k]; });
         if (!values.length) return;
-        if (!found.options && values.every(function (v) {
-          return v && ((v.base && v.base.duration_exponent !== undefined) || v.duration_exponent !== undefined);
-        })) {
-          found.options = value;
-        } else if (!found.units && values.some(function (v) { return v && typeof v.carry === 'number'; })) {
+        if (!found.options && values.every(isOption)) { found.options = value; return; }
+        if (!found.units && values.some(function (v) { return v && typeof v.carry === 'number'; })) {
           found.units = value;
-        } else if (!found.villages && values[0] && values[0].village_id !== undefined) {
-          found.villages = values;
+          return;
         }
-      });
-      return found.villages ? found : null;
+        if (isVillage(values[0])) { values.forEach(addVillage); return; }
+        values.forEach(function (x) { visit(x, depth + 1); });
+      };
+      literals.forEach(function (value) { visit(value, 0); });
+
+      return (found.options || found.villages.length) ? found : null;
     },
 
     /** Reads everything we need from a parsed page Document. */
