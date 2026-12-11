@@ -99,6 +99,10 @@ Sets the **maximum duration** of each scavenge. No scavenge in the plan lasts lo
 
 The button for the time in use is highlighted. Typing a time in the custom field works the same as clicking a button.
 
+**Invalid time:** if the format is wrong (e.g. `3h`, `02:75` or `00:00`), "Invalid time" appears under the field. The script keeps the last valid time and **Calculate** doesn't run.
+
+**Minimum time:** every scavenge has a minimum duration that depends on the world speed. It comes from the page parameters `duration_initial_seconds` (30 minutes) × `duration_factor`. On a speed-1 world it is about 30 minutes. On ZZ1 (x8) it is about 9min30s. The panel shows this minimum under the field, counting only the ticked options. If the chosen time is shorter, **Calculate** says "Time too short" and doesn't build a plan.
+
 **Short or long time?** Short runs bring **more resources per hour**, but you have to send more often. Long runs bring less per hour, but cover the time you are not playing.
 
 ### Troops and global reserve
@@ -283,7 +287,8 @@ Want another language? Translations are a single dictionary inside `script.js`. 
 |---|---|
 | Options show as "Option 1, 2, 3, 4" and/or "Could not read the data" appears | The script could not read the page data. Run `ScavengeCommander.debug()` in the Console (F12) and open an issue with the result. It only shows field names and counts, not your account data. |
 | "The game is asking for the bot check" | Solve the check in the game and click **Calculate** again. |
-| "No squad can be sent with these settings" | Check that units are ticked, the reserve isn't too high, options are ticked and unlocked, and the time isn't too short. |
+| "Time too short" | The chosen time is shorter than the shortest possible scavenge on the world. Use a time equal to or longer than the minimum shown under the time field. |
+| "No squad can be sent with these settings" | Check that units are ticked, the reserve isn't too high, and options are ticked and unlocked. |
 | The send buttons disappeared | A setting changed after calculating. Click **Calculate** again. |
 | "Unknown coordinates..." | The script couldn't find the coordinates of some villages, so the per-village reserve doesn't apply to them. The global reserve still does. |
 | The old link keeps loading the previous version | `@main` is cached. Use the link with the commit hash or the version tag. |

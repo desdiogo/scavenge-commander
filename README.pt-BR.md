@@ -99,6 +99,10 @@ Define a **duração máxima** de cada coleta. Nenhuma coleta do plano passa des
 
 O botão do tempo em uso fica destacado. Digitar um tempo no campo personalizado tem o mesmo efeito de clicar num botão.
 
+**Tempo inválido:** se o formato estiver errado (por exemplo `3h`, `02:75` ou `00:00`), aparece "Tempo inválido" embaixo do campo. O script mantém o último tempo válido e o **Calcular** não roda.
+
+**Tempo mínimo:** toda coleta tem uma duração mínima, que depende da velocidade do mundo. Ela vem dos parâmetros `duration_initial_seconds` (30 minutos) × `duration_factor` da página. Num mundo de velocidade 1 fica perto de 30 minutos. No ZZ1 (x8) fica perto de 9min30s. O painel mostra esse mínimo embaixo do campo, considerando só as opções marcadas. Se o tempo escolhido for menor, o **Calcular** avisa "Tempo curto demais" e não monta o plano.
+
 **Tempo curto ou longo?** Coletas curtas rendem **mais recursos por hora**, mas exigem que você envie mais vezes. Coletas longas rendem menos por hora, mas cobrem o tempo em que você não está jogando.
 
 ### Tropas e reserva geral
@@ -283,7 +287,8 @@ Quer outro idioma? As traduções ficam num único dicionário dentro do `script
 |---|---|
 | As opções aparecem como "Opção 1, 2, 3, 4" e/ou aparece "Não foi possível ler os dados" | O script não conseguiu ler os dados da página. Rode `ScavengeCommander.debug()` no Console (F12) e abra uma issue com o resultado. Ele mostra só nomes de campos e quantidades, sem os dados da sua conta. |
 | "O jogo pediu a verificação contra bots" | Resolva a verificação no jogo e clique em **Calcular** de novo. |
-| "Nenhum envio possível com essas configurações" | Confira se há unidades marcadas, se a reserva não está alta demais, se há opções marcadas e liberadas e se o tempo não é curto demais. |
+| "Tempo curto demais" | O tempo escolhido é menor que a coleta mais curta possível no mundo. Use um tempo igual ou maior que o mínimo mostrado embaixo do campo de tempo. |
+| "Nenhum envio possível com essas configurações" | Confira se há unidades marcadas, se a reserva não está alta demais e se há opções marcadas e liberadas. |
 | Os botões de envio sumiram | Uma configuração mudou depois do cálculo. Clique em **Calcular** de novo. |
 | "Sem coordenada conhecida..." | O script não achou a coordenada de algumas aldeias, então a reserva por aldeia não vale para elas. A reserva geral continua valendo. |
 | O link antigo continua carregando a versão anterior | O `@main` fica em cache. Use o link com o hash do commit ou com a tag de versão. |
