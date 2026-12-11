@@ -1218,6 +1218,27 @@
     try { return Number(n).toLocaleString(currentLang); } catch (e) { return String(n); }
   }
 
+  /** Village name, plus its coordinate when the name does not already show it. */
+  function villageLabel(name, coord) {
+    return esc(name) + (coord && String(name).indexOf(coord) === -1 ? ' (' + esc(coord) + ')' : '');
+  }
+
+  /** Entry of the return timer for one running scavenge. */
+  function returnEntry(villageId, villageName, coord, optionId, time) {
+    return { key: villageId + '-' + optionId, villageName: villageName, coord: coord, optionId: optionId, time: time };
+  }
+
+  /** <option> list for a <select>: one per value, labels from i18n keys. */
+  function optionsHtml(values, current, labelKeys) {
+    return values.map(function (value, i) {
+      return '<option value="' + esc(value) + '"' + (value === current ? ' selected' : '') + '>' + esc(t(labelKeys[i])) + '</option>';
+    }).join('');
+  }
+
+  function splitHelpKey(split) {
+    return split === 'loot' ? 'splitLootHelp' : 'splitTogetherHelp';
+  }
+
   function scavengeUnits() {
     const all = Array.isArray(gameData.units) ? gameData.units : Object.keys(DEFAULT_UNIT_DATA);
     return all.filter(function (u) { return EXCLUDED_UNITS.indexOf(u) === -1; });
@@ -1397,12 +1418,7 @@
       const out = [];
       villages.forEach(function (v) {
         v.options.forEach(function (o) {
-          if (o.running && o.returnTime) {
-            out.push({
-              key: v.id + '-' + o.id,
-              villageName: v.name, coord: v.coord, optionId: o.id, time: o.returnTime
-            });
-          }
+          if (o.running && o.returnTime) out.push(returnEntry(v.id, v.name, v.coord, o.id, o.returnTime));
         });
       });
       return out;
@@ -1465,9 +1481,9 @@
 
       html += '<table class="vis sc-table"><tr><th colspan="3">' + esc(t('unitsTitle')) + ' ' +
         '<span class="sc-profiles">' +
-        '<button type="button" class="btn sc-troop-profile" data-profile="attack">' + esc(t('profileAttack')) + '</button> ' +
-        '<button type="button" class="btn sc-troop-profile" data-profile="defense">' + esc(t('profileDefense')) + '</button> ' +
-        '<button type="button" class="btn sc-troop-profile" data-profile="all">' + esc(t('profileAll')) + '</button>' +
+        [['attack', 'profileAttack'], ['defense', 'profileDefense'], ['all', 'profileAll']].map(function (pr) {
+          return '<button type="button" class="btn sc-troop-profile" data-profile="' + pr[0] + '">' + esc(t(pr[1])) + '</button>';
+        }).join(' ') +
         '</span></th></tr>' +
         '<tr><th>' + esc(t('unit')) + '</th><th>' + esc(t('use')) + '</th><th title="' + esc(t('globalReserveHelp')) + '">' + esc(t('globalReserve')) + '</th></tr>';
       App.state.units.forEach(function (u) {
@@ -1492,14 +1508,11 @@
       html += '</td></tr></table>';
 
       html += '<table class="vis sc-table"><tr><th>' + esc(t('splitTitle')) + '</th></tr><tr><td><select class="sc-split">' +
-        '<option value="together"' + (st.split === 'together' ? ' selected' : '') + '>' + esc(t('splitTogether')) + '</option>' +
-        '<option value="loot"' + (st.split === 'loot' ? ' selected' : '') + '>' + esc(t('splitLoot')) + '</option>' +
-        '</select><div class="sc-muted sc-split-help">' + esc(t(st.split === 'loot' ? 'splitLootHelp' : 'splitTogetherHelp')) + '</div></td></tr></table>';
+        optionsHtml(SPLIT_MODES, st.split, ['splitTogether', 'splitLoot']) +
+        '</select><div class="sc-muted sc-split-help">' + esc(t(splitHelpKey(st.split))) + '</div></td></tr></table>';
 
       html += '<table class="vis sc-table"><tr><th>' + esc(t('priorityTitle')) + '</th></tr><tr><td><select class="sc-priority">' +
-        '<option value="carry"' + (st.priority === 'carry' ? ' selected' : '') + '>' + esc(t('priorityCarry')) + '</option>' +
-        '<option value="cheap"' + (st.priority === 'cheap' ? ' selected' : '') + '>' + esc(t('priorityCheap')) + '</option>' +
-        '<option value="proportional"' + (st.priority === 'proportional' ? ' selected' : '') + '>' + esc(t('priorityProportional')) + '</option>' +
+        optionsHtml(PRIORITIES, st.priority, ['priorityCarry', 'priorityCheap', 'priorityProportional']) +
         '</select></td></tr></table>';
 
       html += '<table class="vis sc-table"><tr><th>' + esc(t('villageReserveTitle')) + '</th></tr><tr><td>' +
@@ -1592,7 +1605,7 @@
         const total = plan.batches.length;
         const statuses = plan.batches.map(function (b, i) { return s.batchStatus[i] || { state: 'pending' }; });
         const done = statuses.filter(function (st) { return st.state === 'sent'; }).length;
-        const stopped = statuses.some(function (st) { return st.state === 'failed' || st.state === 'blocked'; });
+        const stopped = App.batchesStopped();
         const sendingIndex = statuses.findIndex(function (st) { return st.state === 'sending'; });
         const next = App.nextBatchIndex();
         const refused = statuses.reduce(function (sum, st) { return sum + (st.failed || 0); }, 0);
@@ -1649,11 +1662,10 @@
           let carry = 0;
           let loot = 0;
           let last = 0;
-          html += '<tr class="' + (rowIndex % 2 ? 'row_b' : 'row_a') + '"><td>' + esc(v.name) +
-            (v.coord && v.name.indexOf(v.coord) === -1 ? ' (' + esc(v.coord) + ')' : '') + '</td>';
+          html += '<tr class="' + (rowIndex % 2 ? 'row_b' : 'row_a') + '"><td>' + villageLabel(v.name, v.coord) + '</td>';
           OPTION_IDS.forEach(function (id) {
             const sq = byOption[id];
-            const opt = v.options.filter(function (o) { return o.id === id; })[0];
+            const opt = v.options.find(function (o) { return o.id === id; });
             let cell = '—';
             if (sq) {
               carry += sq.carry;
@@ -1689,8 +1701,7 @@
         return;
       }
       const label = function (r) {
-        return esc(r.villageName) + (r.coord && r.villageName.indexOf(r.coord) === -1 ? ' (' + esc(r.coord) + ')' : '') +
-          ' — ' + esc(App.optionLabel(r.optionId));
+        return villageLabel(r.villageName, r.coord) + ' — ' + esc(App.optionLabel(r.optionId));
       };
       const next = upcoming[0];
       let html = '<div class="sc-next"><b>' + esc(t('nextReturn')) + ':</b> ' + label(next) +
@@ -1904,6 +1915,11 @@
       });
     },
 
+    /** True after a failed batch: the rest stay blocked until the next Calculate. */
+    batchesStopped: function () {
+      return App.state.batchStatus.some(function (st) { return st.state === 'failed' || st.state === 'blocked'; });
+    },
+
     /** Index of the first batch still waiting to be sent, or -1. */
     nextBatchIndex: function () {
       const s = App.state;
@@ -1917,7 +1933,7 @@
     sendNext: function () {
       const s = App.state;
       if (s.sendCooldown) return;
-      if (s.batchStatus.some(function (st) { return st.state === 'failed' || st.state === 'blocked'; })) return;
+      if (App.batchesStopped()) return;
       const index = App.nextBatchIndex();
       if (index !== -1) App.sendBatch(index);
     },
@@ -1956,14 +1972,9 @@
         s.batchStatus[index] = { state: 'sent', failed: failedIds.length };
         const ok = batch.filter(function (sq, i) { return failedIds.indexOf(i) === -1; });
         Alerts.addReturns(ok.map(function (sq) {
-          const v = s.plan.villages.filter(function (r) { return r.village.id === sq.villageId; })[0];
-          return {
-            key: sq.villageId + '-' + sq.optionId,
-            villageName: v ? v.village.name : String(sq.villageId),
-            coord: v ? v.village.coord : null,
-            optionId: sq.optionId,
-            time: sq.returnTime
-          };
+          const r = s.plan.villages.find(function (pv) { return pv.village.id === sq.villageId; });
+          const v = r ? r.village : { name: String(sq.villageId), coord: null };
+          return returnEntry(sq.villageId, v.name, v.coord, sq.optionId, sq.returnTime);
         }));
       }).catch(function (err) {
         console.error(LOG_PREFIX, 'send_squads failed', err);
@@ -2106,7 +2117,7 @@
         App.settingsChanged();
       });
       on('input change', '.sc-reserve', function () {
-        App.state.settings.reserve[this.dataset.unit] = Math.max(0, Math.floor(Number(this.value) || 0));
+        App.state.settings.reserve[this.dataset.unit] = toCount(this.value);
         App.settingsChanged();
       });
       on('change', '.sc-never-knight', function () {
@@ -2120,7 +2131,7 @@
       });
       on('change', '.sc-split', function () {
         if (SPLIT_MODES.indexOf(this.value) !== -1) App.state.settings.split = this.value;
-        App.setText('.sc-split-help', t(App.state.settings.split === 'loot' ? 'splitLootHelp' : 'splitTogetherHelp'));
+        App.setText('.sc-split-help', t(splitHelpKey(App.state.settings.split)));
         App.settingsChanged();
       });
       on('change', '.sc-priority', function () {
