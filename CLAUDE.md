@@ -119,7 +119,8 @@ The original is published at `https://dsbr.innogamescdn.com/api/script/1284/1864
 - The `ScavengeMassScreen` script has three data objects, in this order: **options** (keys `1`–`4`, each with `name`, `duration_exponent`, `duration_initial_seconds`, `duration_factor` at the top level), a second object (not used), and the **villages**. Our parser classifies them **by shape**, not position. Options are the values with `duration_exponent`, and villages are the objects with `village_id`.
 - The original does **not** read `loot_factor` from the page. It hard-codes 0.10 / 0.25 / 0.50 / 0.75. We use the page value when present and fall back to those numbers (`DEFAULT_LOOT_FACTORS`).
 - Village fields: `village_id`, `has_rally_point`, `unit_counts_home`, `options[1..4].is_locked`, `options[n].scavenging_squad` (`null` when free).
-- **`unit_carry_factor`** is per village. Real carry per unit = base carry × `unit_carry_factor` (paladin skills, etc.). `Core.scaleCarry` applies it in `planVillage`.
+- **`unit_carry_factor`** is per village. Real carry per unit = base carry × `unit_carry_factor` (paladin skills, haul flags, etc.). `Core.scaleCarry` applies it in `planVillage`.
+  - **Confirmed on ZZ1:** a +2% haul flag sets the village's `unit_carry_factor` to `1.02` (villages without it stay at `1`). The flag is already inside this factor: never add the flag bonus again, or it would be counted twice.
 - Page count: the last `.paged-nav-item` href has `page=N` (0-based). Pages are `0..N`.
 - Payload: `{ village_id, candidate_squad: { unit_counts, carry_max }, option_id, use_premium }`, sent with `TribalWars.post('scavenge_api', { ajaxaction: 'send_squads' }, { squad_requests }, onSuccess, onError)`.
 - The original keeps 200 ms between page requests.
