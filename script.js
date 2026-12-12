@@ -687,14 +687,13 @@
 
     /**
      * Splits one squad's loot between wood, clay and iron, per squad, like the
-     * game does. The three parts always add up to `loot`. Seen on ZZ1: 40 ->
-     * 13/13/14 (the leftover goes to iron). A leftover of 2 is assumed to go
-     * to clay and iron (not yet confirmed in the game).
+     * game does: wood and clay get loot / 3 rounded to the nearest whole
+     * number, iron gets the rest, so the three always add up to `loot`.
+     * Seen in the game: 40 -> 13/13/14 and 9302 -> 3101/3101/3100.
      */
     splitLoot: function (loot) {
-      const each = Math.floor(loot / 3);
-      const rest = loot - each * 3;
-      return { wood: each, clay: each + (rest === 2 ? 1 : 0), iron: each + (rest >= 1 ? 1 : 0) };
+      const third = Math.round(loot / 3);
+      return { wood: third, clay: third, iron: loot - 2 * third };
     },
 
     chunk: function (list, size) {
