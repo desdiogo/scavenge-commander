@@ -36,6 +36,8 @@
   // Script Library rule: no world data collection more than once per hour.
   const UNIT_INFO_TTL_MS = 24 * 60 * 60 * 1000;
   const UPCOMING_LIST_SIZE = 10;
+  // Console debug helper: how many keys of each data object it lists.
+  const DEBUG_KEYS_SHOWN = 12;
   const OPTION_IDS = [1, 2, 3, 4];
 
   // Units that can never scavenge (or must never be sent).
@@ -2249,12 +2251,17 @@
       return (el.textContent || '').indexOf('ScavengeMassScreen') !== -1;
     });
     const text = script ? script.textContent : '';
+    // First keys of an object, comma separated (enough to recognise its shape).
+    const keyList = function (obj) {
+      return Object.keys(obj).slice(0, DEBUG_KEYS_SHOWN).join(',');
+    };
+    const isObject = function (v) { return !!v && typeof v === 'object'; };
     const describe = function (v) {
-      if (Array.isArray(v)) return 'array(' + v.length + ')' + (v.length && v[0] && typeof v[0] === 'object' ? ' of {' + Object.keys(v[0]).slice(0, 12).join(',') + '}' : '');
-      const keys = Object.keys(v);
-      const first = keys.length ? v[keys[0]] : null;
-      return 'object{' + keys.slice(0, 12).join(',') + '}' +
-        (first && typeof first === 'object' ? ' first={' + Object.keys(first).slice(0, 12).join(',') + '}' : '');
+      if (Array.isArray(v)) {
+        return 'array(' + v.length + ')' + (isObject(v[0]) ? ' of {' + keyList(v[0]) + '}' : '');
+      }
+      const first = v[Object.keys(v)[0]];
+      return 'object{' + keyList(v) + '}' + (isObject(first) ? ' first={' + keyList(first) + '}' : '');
     };
     const parsed = Parser.parseScreenScript(text);
     return {
