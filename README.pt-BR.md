@@ -281,7 +281,7 @@ Para cada aldeia:
    - *Maior saque:* cada opção recebe tropas até a carga máxima para o tempo escolhido.
 5. **Pelo menos 10 de população por envio:** o jogo recusa envios menores (por exemplo, 10 lanceiros, 3 cavalarias leves, 2 cavalarias pesadas ou 1 paladino). Se um envio ficaria menor, o script deixa de usar a opção que rende menos e divide as tropas de novo entre as melhores. Uma aldeia com menos de 10 de população para enviar é ignorada.
 6. **Arredondamento sempre para baixo:** nenhuma coleta passa do tempo.
-7. **Carga das unidades:** vem do jogo e é multiplicada pelo **fator de carga da aldeia** (`unit_carry_factor`), que muda com as habilidades dos paladinos, por exemplo.
+7. **Carga das unidades:** vem do jogo e é multiplicada pelo **fator de carga da aldeia** (`unit_carry_factor`), que muda com as habilidades dos paladinos e as bandeiras de saque, por exemplo.
 8. **Saque estimado** = carga × fator de saque da opção, dividido em três partes iguais para cada envio, como o jogo faz. Quando a divisão não é exata, a sobra de 1 ou 2 vai para o ferro (e a argila). Exemplo: 40 → 13 de madeira, 13 de argila e 14 de ferro. É uma estimativa.
 
 ## Diferenças em relação ao Mass Scavenging
