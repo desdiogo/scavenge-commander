@@ -27,15 +27,34 @@
   const STORAGE_VERSION = 1;
   const LOG_PREFIX = '[Scavenge Commander]';
 
+  // Time units.
+  const MS_PER_SECOND = 1000;
+  const SECONDS_PER_MINUTE = 60;
+  const SECONDS_PER_HOUR = 3600;
+
   const MIN_REQUEST_GAP_MS = 200; // never more than ~5 requests per second
   const BATCH_SIZE = 50;
-  const SEND_COOLDOWN_MS = 1000;
+  const SEND_COOLDOWN_MS = MS_PER_SECOND;
   // The game refuses a scavenging squad with less than this population.
   const MIN_SQUAD_POP = 10;
   // World data (interface.php) is read at most once per this period per world.
   // Script Library rule: no world data collection more than once per hour.
-  const UNIT_INFO_TTL_MS = 24 * 60 * 60 * 1000;
+  const UNIT_INFO_TTL_MS = 24 * SECONDS_PER_HOUR * MS_PER_SECOND;
   const UPCOMING_LIST_SIZE = 10;
+  const TIMER_TICK_MS = MS_PER_SECOND; // countdown refresh (display only)
+  const PROFILE_NAME_MAX_LENGTH = 40;
+  // Tolerance for floating point drift when rounding carry values.
+  const FLOAT_EPSILON = 1e-9;
+  // Core.sharedTime binary search: stop when the window is this small (seconds)
+  // or after this many steps.
+  const SHARED_TIME_PRECISION_S = 0.5;
+  const SHARED_TIME_MAX_STEPS = 60;
+  // Parser: how deep to look inside nested data objects.
+  const MAX_DATA_DEPTH = 5;
+  // Timestamps at or above this are epoch milliseconds; below, epoch seconds.
+  const EPOCH_MS_THRESHOLD = 1e12;
+  // Time zones shift in steps of 15 minutes.
+  const TIMEZONE_STEP_MS = 15 * SECONDS_PER_MINUTE * MS_PER_SECOND;
   // Console debug helper: how many keys of each data object it lists.
   const DEBUG_KEYS_SHOWN = 12;
   const OPTION_IDS = [1, 2, 3, 4];
@@ -46,6 +65,7 @@
   const PALADIN_UNIT = 'knight';
 
   const PRESET_HOURS = { short: 2, medium: 4, sleep: 8 };
+  function presetSeconds(key) { return PRESET_HOURS[key] * SECONDS_PER_HOUR; }
 
   const TROOP_PROFILES = {
     attack: ['axe', 'light', 'marcher'],
@@ -340,6 +360,7 @@
     durationForCarry: function (base, carry) {
       if (!(carry > 0)) return 0;
       const lf = base.loot_factor;
+      // The 100 is part of the game's own formula (see CLAUDE.md 5.2).
       return (Math.pow(carry * carry * 100 * lf * lf, base.duration_exponent) +
         base.duration_initial_seconds) * base.duration_factor;
     },
@@ -362,7 +383,7 @@
       const h = Number(m[1]);
       const min = Number(m[2]);
       if (min > 59) return null;
-      const total = h * 3600 + min * 60;
+      const total = h * SECONDS_PER_HOUR + min * SECONDS_PER_MINUTE;
       return total > 0 ? total : null;
     },
 
@@ -382,8 +403,8 @@
     },
 
     formatHhMm: function (seconds) {
-      const h = Math.floor(seconds / 3600);
-      const m = Math.floor((seconds % 3600) / 60);
+      const h = Math.floor(seconds / SECONDS_PER_HOUR);
+      const m = Math.floor((seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
       return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
     },
 
@@ -481,7 +502,7 @@
       });
 
       // Carry per unit may be fractional (carry factor): round the total down.
-      return { counts: counts, carry: Math.floor(Math.floor(cap) - remaining + 1e-9) };
+      return { counts: counts, carry: Math.floor(Math.floor(cap) - remaining + FLOAT_EPSILON) };
     },
 
     /** Exact carry of a set of unit counts (may be fractional with a carry factor). */
@@ -504,7 +525,7 @@
       if (totalCarry <= 0 || capacityAt(maxSeconds) <= totalCarry) return maxSeconds;
       let lo = 0;
       let hi = maxSeconds;
-      for (let i = 0; i < 60 && hi - lo > 0.5; i++) {
+      for (let i = 0; i < SHARED_TIME_MAX_STEPS && hi - lo > SHARED_TIME_PRECISION_S; i++) {
         const mid = (lo + hi) / 2;
         if (capacityAt(mid) >= totalCarry) hi = mid;
         else lo = mid;
@@ -545,7 +566,7 @@
       // left up to ctx.seconds. The time limit is never exceeded.
       if (target < ctx.seconds) {
         bases.forEach(function (base, i) {
-          const used = Math.ceil(Core.squadCarry(picks[i].counts, unitData) - 1e-9);
+          const used = Math.ceil(Core.squadCarry(picks[i].counts, unitData) - FLOAT_EPSILON);
           const room = Core.maxCarryForTime(base, ctx.seconds) - used;
           const extra = Core.fillSquad(pool, room, order, unitData, 'carry');
           if (extra.carry <= 0) return;
@@ -553,7 +574,7 @@
             pool[u] -= extra.counts[u];
             picks[i].counts[u] = (picks[i].counts[u] || 0) + extra.counts[u];
           });
-          picks[i].carry = Math.floor(Core.squadCarry(picks[i].counts, unitData) + 1e-9);
+          picks[i].carry = Math.floor(Core.squadCarry(picks[i].counts, unitData) + FLOAT_EPSILON);
         });
       }
       return picks;
@@ -626,7 +647,7 @@
           carry: squad.carry,
           loot: Math.floor(squad.carry * base.loot_factor),
           duration: duration,
-          returnTime: ctx.now + Math.ceil(duration) * 1000
+          returnTime: ctx.now + Math.ceil(duration) * MS_PER_SECOND
         });
       });
       if (!result.squads.length) result.skipped = 'noTroops';
@@ -772,7 +793,7 @@
         }
       };
       const visit = function (value, depth) {
-        if (!value || typeof value !== 'object' || depth > 5) return;
+        if (!value || typeof value !== 'object' || depth > MAX_DATA_DEPTH) return;
         if (Array.isArray(value)) {
           if (value.length && isVillage(value[0])) value.forEach(addVillage);
           else value.forEach(function (x) { visit(x, depth + 1); });
@@ -952,7 +973,7 @@
   function toMs(value) {
     const n = Number(value);
     if (!n) return null;
-    return n < 1e12 ? n * 1000 : n;
+    return n < EPOCH_MS_THRESHOLD ? n * MS_PER_SECOND : n;
   }
 
   function UserError(key, params) {
@@ -1115,14 +1136,13 @@
       if (d && tm) {
         const shown = Date.UTC(Number(d[3]), Number(d[2]) - 1, Number(d[1]),
           Number(tm[1]), Number(tm[2]), Number(tm[3]));
-        const quarter = 15 * 60 * 1000;
-        Clock.offsetMs = Math.round((shown - Clock.now()) / quarter) * quarter;
+        Clock.offsetMs = Math.round((shown - Clock.now()) / TIMEZONE_STEP_MS) * TIMEZONE_STEP_MS;
       }
     },
     now: function () {
       if (window.Timing && typeof window.Timing.getCurrentServerTime === 'function') {
         const v = Number(window.Timing.getCurrentServerTime());
-        if (v > 1e12) return v;
+        if (v > EPOCH_MS_THRESHOLD) return v;
       }
       return Date.now();
     },
@@ -1132,8 +1152,9 @@
         pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds());
     },
     countdown: function (ms) {
-      const total = Math.max(0, Math.floor(ms / 1000));
-      return Math.floor(total / 3600) + ':' + pad(Math.floor((total % 3600) / 60)) + ':' + pad(total % 60);
+      const total = Math.max(0, Math.floor(ms / MS_PER_SECOND));
+      return Math.floor(total / SECONDS_PER_HOUR) + ':' +
+        pad(Math.floor((total % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE)) + ':' + pad(total % SECONDS_PER_MINUTE);
     }
   };
 
@@ -1170,7 +1191,7 @@
 
     start: function () {
       Alerts.stop();
-      Alerts.timerId = window.setInterval(Alerts.tick, 1000);
+      Alerts.timerId = window.setInterval(Alerts.tick, TIMER_TICK_MS);
       Alerts.tick();
     },
 
@@ -1256,7 +1277,7 @@
     const options = {};
     OPTION_IDS.forEach(function (id) { options[id] = true; });
     return {
-      seconds: PRESET_HOURS.medium * 3600,
+      seconds: presetSeconds('medium'),
       units: enabled,
       reserve: reserve,
       villageReserveText: '',
@@ -1472,7 +1493,7 @@
     settingsHtml: function () {
       const st = App.state.settings;
       const presetBtn = function (key, label) {
-        const active = st.seconds === PRESET_HOURS[key] * 3600 ? ' sc-active' : '';
+        const active = st.seconds === presetSeconds(key) ? ' sc-active' : '';
         return '<button type="button" class="btn sc-preset' + active + '" data-preset="' + key + '">' + esc(t(label)) + '</button> ';
       };
 
@@ -1541,7 +1562,7 @@
     minTimeHintHtml: function () {
       const min = Core.minDuration(App.state.optionBases, App.state.settings.options);
       if (min === null) return '';
-      return '<div class="sc-muted sc-min-time">' + esc(t('minTimeHint', { min: Clock.countdown(min * 1000) })) + '</div>';
+      return '<div class="sc-muted sc-min-time">' + esc(t('minTimeHint', { min: Clock.countdown(min * MS_PER_SECOND) })) + '</div>';
     },
 
     sideHtml: function () {
@@ -1555,7 +1576,7 @@
         '</table>' +
 
         '<table class="vis sc-table"><tr><th>' + esc(t('profilesTitle')) + '</th></tr><tr><td>' +
-        '<input type="text" class="sc-profile-name" maxlength="40" placeholder="' + esc(t('profileName')) + '"> ' +
+        '<input type="text" class="sc-profile-name" maxlength="' + PROFILE_NAME_MAX_LENGTH + '" placeholder="' + esc(t('profileName')) + '"> ' +
         '<button type="button" class="btn sc-profile-save">' + esc(t('save')) + '</button>' +
         '<div class="sc-profile-row"><select class="sc-profile-select">' + options + '</select> ' +
         '<button type="button" class="btn sc-profile-load' + (names.length ? '' : ' btn-disabled') + '">' + esc(t('load')) + '</button> ' +
@@ -1778,7 +1799,7 @@
       if (input) input.value = Core.formatHhMm(seconds);
       App.show('.sc-time-error', false);
       App.findAll('.sc-preset').forEach(function (btn) {
-        btn.classList.toggle('sc-active', PRESET_HOURS[btn.dataset.preset] * 3600 === seconds);
+        btn.classList.toggle('sc-active', presetSeconds(btn.dataset.preset) === seconds);
       });
       App.settingsChanged();
     },
@@ -1796,7 +1817,7 @@
       // Known minimum (from the page on screen): stop before any request.
       const knownMin = Core.minDuration(s.optionBases, s.settings.options);
       if (knownMin !== null && seconds < knownMin) {
-        App.setMessage('error', 'timeTooShort', { min: Clock.countdown(knownMin * 1000) });
+        App.setMessage('error', 'timeTooShort', { min: Clock.countdown(knownMin * MS_PER_SECOND) });
         return;
       }
 
@@ -1818,7 +1839,7 @@
         if (Object.keys(data.optionBases).length) s.optionBases = data.optionBases;
         const minSeconds = Core.minDuration(data.optionBases, s.settings.options);
         if (minSeconds !== null && s.settings.seconds < minSeconds) {
-          throw new UserError('timeTooShort', { min: Clock.countdown(minSeconds * 1000) });
+          throw new UserError('timeTooShort', { min: Clock.countdown(minSeconds * MS_PER_SECOND) });
         }
         const ctx = {
           units: s.units,
@@ -2030,7 +2051,7 @@
     },
 
     saveProfile: function () {
-      const name = String(App.value('.sc-profile-name') || '').trim().slice(0, 40);
+      const name = String(App.value('.sc-profile-name') || '').trim().slice(0, PROFILE_NAME_MAX_LENGTH);
       if (!name) { App.setMessage('error', 'profileNameRequired'); return; }
       App.readTimeInput();
       App.state.profiles[name] = JSON.parse(JSON.stringify(App.state.settings));
@@ -2113,7 +2134,7 @@
         App.render();
       });
 
-      on('click', '.sc-preset', function () { App.setSeconds(PRESET_HOURS[this.dataset.preset] * 3600); });
+      on('click', '.sc-preset', function () { App.setSeconds(presetSeconds(this.dataset.preset)); });
       on('change', '.sc-time', function () {
         const seconds = Core.parseTime(this.value);
         App.show('.sc-time-error', !seconds);
