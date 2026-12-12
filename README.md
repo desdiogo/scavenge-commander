@@ -282,7 +282,7 @@ For each village:
 5. **At least 10 population per squad:** the game refuses smaller squads (e.g. 10 spear fighters, 3 light cavalry, 2 heavy cavalry or 1 paladin). If a squad would be smaller, the script stops using the option that brings the least and splits the troops again between the better ones. A village with less than 10 population to send is skipped.
 6. **Always rounded down:** no scavenge exceeds the time.
 7. **Unit carry:** comes from the game and is multiplied by the **village carry factor** (`unit_carry_factor`), which changes with paladin skills and haul flags, for example.
-8. **Estimated loot** = carry × the option's loot factor, split into three equal parts for each squad, like the game does. When it doesn't divide evenly, the extra 1 or 2 goes to iron (and clay). For example, 40 → 13 wood, 13 clay, 14 iron. It is an estimate.
+8. **Estimated loot** = carry × the option's loot factor, split into three equal parts for each squad, like the game does. Wood and clay get a third rounded to the nearest whole number, and iron gets the rest. For example, 40 → 13 wood, 13 clay, 14 iron; 9,302 → 3,101 wood, 3,101 clay, 3,100 iron. It is an estimate.
 
 ## Differences from Mass Scavenging
 
