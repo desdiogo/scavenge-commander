@@ -195,7 +195,7 @@ Keep the algorithm in **pure functions** (no DOM, no globals), so they can be te
 
 - One `I18N` object: `{ 'pt-BR': {...}, en: {...} }`, with the same keys in every language.
 - `t(key, params)` with `{name}` placeholders. Fallback chain: selected language → `en` → the key itself.
-- Language detection: a saved user choice first. Otherwise `game_data.locale` / the hostname (`.com.br` → `pt-BR`), else `en`.
+- Language detection: a saved user choice first. Otherwise the hostname: `.com.br` → `pt-BR`, anything else → `en` (ZZ1 included). The game locale and the browser language are not used.
 - The panel has a language selector. Changing it re-renders the panel only (no page reload).
 - Unit names: prefer the game's own localized names when available on the page. Otherwise use the i18n dictionary.
 - To add a language: add one dictionary with **all** keys and a detection rule. Nothing else changes.

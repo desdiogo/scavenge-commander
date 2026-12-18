@@ -320,9 +320,10 @@ Para cada aldeia:
 
 O idioma é escolhido assim:
 1. o que você escolheu no seletor **Idioma** do painel, se já escolheu;
-2. senão, português, se o servidor for o brasileiro;
-3. senão, o idioma do seu navegador (útil no mundo beta ZZ1, que usa o jogo em inglês);
-4. senão, inglês.
+2. senão, português, se o site terminar em `.com.br` (o servidor brasileiro);
+3. senão, inglês (inclusive no mundo beta ZZ1).
+
+A escolha no seletor fica salva, então você só escolhe uma vez.
 
 Os nomes das opções de coleta seguem o idioma do painel, mesmo num servidor de outro idioma (como o ZZ1, em inglês).
 

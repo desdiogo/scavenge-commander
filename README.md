@@ -320,9 +320,10 @@ For each village:
 
 The language is picked like this:
 1. your choice in the panel's **Language** selector, if you made one;
-2. otherwise, Portuguese if the server is the Brazilian one;
-3. otherwise, your browser language (useful on the beta world ZZ1, whose game is in English);
-4. otherwise, English.
+2. otherwise, Portuguese if the site ends in `.com.br` (the Brazilian server);
+3. otherwise, English (the beta world ZZ1 included).
+
+The choice in the selector is saved, so you only pick it once.
 
 Scavenging option names follow the panel language, even on a server in another language (such as ZZ1, in English).
 
