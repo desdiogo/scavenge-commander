@@ -2221,7 +2221,7 @@
         p + ' .sc-error { color: #d0342c; font-size: 90%; }',
         p + ' .sc-next { margin-bottom: 4px; }',
         p + ' .sc-countdown { font-size: 22px; font-weight: bold; font-family: monospace; }',
-        p + ' .sc-upcoming { margin: 4px 0 0 18px; padding: 0; }',
+        p + ' .sc-upcoming { margin: 4px 0 0; padding: 0 0 0 3em; }',
         p + ' .sc-actions { margin: 8px 0; }',
         p + ' .sc-progress { margin-left: 8px; }',
         p + ' .sc-batch-progress { margin: 4px 0 8px; }',
