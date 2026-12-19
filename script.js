@@ -1443,7 +1443,10 @@
 
     render: function () {
       const s = App.state;
-      const langOptions = Object.keys(I18N).map(function (code) {
+      // Languages in alphabetical order of their own names (English, Português...).
+      const langOptions = Object.keys(I18N).sort(function (a, b) {
+        return I18N[a].languageName.localeCompare(I18N[b].languageName);
+      }).map(function (code) {
         return '<option value="' + esc(code) + '"' + (code === currentLang ? ' selected' : '') + '>' +
           esc(I18N[code].languageName) + '</option>';
       }).join('');
