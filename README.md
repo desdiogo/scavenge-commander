@@ -315,8 +315,8 @@ For each village:
 
 | Language | Code |
 |---|---|
-| Português (Brasil) | `pt-BR` |
 | English | `en` |
+| Português (Brasil) | `pt-BR` |
 
 The language is picked like this:
 1. your choice in the panel's **Language** selector, if you made one;

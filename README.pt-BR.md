@@ -315,8 +315,8 @@ Para cada aldeia:
 
 | Idioma | Código |
 |---|---|
-| Português (Brasil) | `pt-BR` |
 | English | `en` |
+| Português (Brasil) | `pt-BR` |
 
 O idioma é escolhido assim:
 1. o que você escolheu no seletor **Idioma** do painel, se já escolheu;
